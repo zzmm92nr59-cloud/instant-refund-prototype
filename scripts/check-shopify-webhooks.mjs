@@ -13,7 +13,7 @@ const env={
  SHOPIFY_SHOP_DOMAIN:"relay-demo.myshopify.com",
  SHOPIFY_WEBHOOK_SECRET:secret,
  RELAY_DB:{
- prepare(sql){return {bind(...args){return {sql,args}}}},
+ prepare(sql){return {run:async()=>({}),bind(...args){return {sql,args}}}},
  async batch(statements){calls.push(...statements);return []}
  }
 };
