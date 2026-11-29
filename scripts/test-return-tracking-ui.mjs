@@ -150,7 +150,7 @@ const allErrors = [];
   await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
   await page.screenshot({ path: SHOTS + "/home-return-in-progress.png" });
   // "Returns": returns on their way beside what can still go back, each with its state.
-  await page.locator(".h2-chip", { hasText: "Returns" }).click();
+  await page.locator("#homePage .hx-link", { hasText: "Returns" }).click();
   await page.waitForTimeout(300);
   const squares = await page.locator("#homePage .hl-sq").evaluateAll(xs => xs.map(x => x.getAttribute("aria-label")));
   assert.ok(squares.some(s => /Kick Lane/.test(s) && /Return by/.test(s)), "still returnable: " + JSON.stringify(squares));
@@ -240,7 +240,7 @@ const allErrors = [];
 {
   reset();
   const { ctx, page, errors } = await shopper();
-  await page.locator(".h2-chip", { hasText: "Returns" }).click(); await page.waitForTimeout(300);
+  await page.locator("#homePage .hx-link", { hasText: "Returns" }).click(); await page.waitForTimeout(300);
   await page.locator("#homePage .hl-sq", { hasText: "Kick Lane" }).click();
   const sh = sheet(page); await sh.locator(".rl-rt").waitFor();
   await sh.locator("button", { hasText: "I've sent it back" }).click();

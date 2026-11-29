@@ -1,12 +1,14 @@
 // Browser test: Home's For you (Connor chose it, 25 Nov 2026): "In progress" first, then shelves. Stubbed Relay server,
 // made-up person; the shops are named as a shopper would see them, the orders are invented.
 // Checks: what's moving leads (a return date this week, then returns going back, then parcels), each a card with its
-// square, where it has got to and a bar of its steps lit only for the steps Relay has seen; more than four become one line;
+// square, where it has got to and a bar of its steps lit only for the steps Relay has seen; more than three become one line;
 // an order with part of it being sent back shows once (in progress, naming the part), never again on a shelf; Recent and
 // Price drops are shelves of 140px squares; a photo fills its square, a logo sits whole on white, a takeaway is a drawing
-// under the restaurant's name (never the delivery app's logo); everything else is one line that opens a sheet; the chips
-// fit the phone whole (and with bigger text wrap rather than cut a word); More opens the rest of Relay; the tab bar never
-// covers the last row; the polish rules; a new member gets a clear first step. RELAY_HOME_SHOTS=<folder>: screenshots.
+// under the restaurant's name (never the delivery app's logo); payments with no receipt and the AI notice are a row each
+// after the purchases; no chips (Connor, 29 Nov 2026): Recent's and Price drops' headings open all receipts and Watching,
+// and rows at the end reach Returns, Watching and the rest of Relay (whole on the phone, and with bigger text); Returns and
+// Watching are inner screens with Back to Home; the tab bar never covers the last row; the polish rules; a new member gets
+// a clear first step. RELAY_HOME_SHOTS=<folder>: screenshots.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module"; import { createServer } from "node:http"; import { readFile, mkdir } from "node:fs/promises"; import { resolve, extname } from "node:path";
 import { skipInterests, homeReady } from "./relay-places.mjs";
@@ -46,7 +48,7 @@ const PHOTO = { "33333333": "gym-leggings.png", "66666666": "slim-chinos.png", "
 // A watched Nike bag whose price has dropped (kept on the phone as Relay keeps a watched thing from a shop's website).
 const WATCH = { "web:nike.com:duffel": { name: "Academy Hardcase Football Duffel Bag (Medium, 60L)", variant: "", baseline: 4500, now: 3500, real: true, store: "Nike", dom: "nike.com", image: "https://img.example/duffel.png", created: day(-9) + "T10:00:00Z" } };
 
-let NEW = false;
+let NEW = false, HIDE = new Set();
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" });
 await skipInterests(ctx);
@@ -63,7 +65,7 @@ await ctx.route("https://**/*", async route => {
   if (p === "/relay/auth/providers") return j({ google: true, microsoft: true, consent: { version: "v5", text: ["To work, Relay needs to see your receipts."] } });
   if (p === "/relay/my/consent") return j({ version: "v5", accepted: true, text: [], gmailAvailable: true });
   if (p === "/relay/my/gmail") return j(NEW ? { connected: false } : { connected: true, provider: "google", email: EMAIL, lastScanAt: Date.now() - 6e5 });
-  if (p === "/relay/my/receipts") return j(NEW ? { receipts: [], needReceipt: [] } : { receipts: RECEIPTS, needReceipt: NEED });
+  if (p === "/relay/my/receipts") return j(NEW ? { receipts: [], needReceipt: [] } : { receipts: RECEIPTS.filter(r => !HIDE.has(r.id)), needReceipt: NEED });
   if (p === "/relay/my/purchases") return j({ purchases: [] });
   if (p === "/relay/my/profile") return j({ email: EMAIL, name: "Sam Tester", photo: null, aiNotice: !NEW });
   if (p === "/relay/my/alerts/status") return j({ devices: 0, stores: [], watches: [] });
@@ -113,20 +115,19 @@ await open();
 const heads = await page.locator("#homePage .hx-h").allInnerTexts();
 assert.deepEqual(heads, ["In progress", "Recent", "Price drops"]);
 const live = await page.locator("#homePage .hx-live").evaluateAll(cs => cs.map(c => c.getAttribute("aria-label")));
-assert.equal(live.length, 4, "four cards at most: " + JSON.stringify(live));
+assert.equal(live.length, 3, "three cards at most: " + JSON.stringify(live));
 assert.match(live[0], /^lululemon\. Align High-Rise Pant 25"\. 5 days to return\. Return by /, "a return closing this week first");
 assert.match(live[1], /^On\. Cloudsurfer Trail 2 Waterproof\. Sending back\. Next: post it back$/, "the On return names the part going back: " + live[1]);
 assert.match(live[2], /^Glow Lab\. Vitamin C Serum\. At the shop\. Next: your refund$/);
-assert.match(live[3], /^Kick Lane\. Court Classic Trainers\. Arriving /, "then parcels, newest first");
 // The steps: lit only for what Relay has seen.
 const bars = await page.locator("#homePage .hx-live").evaluateAll(cs => cs.map(c => [...c.querySelectorAll(".hx-bar i")].map(i => i.classList.contains("on") ? 1 : 0).join("")));
-assert.deepEqual(bars, ["", "1000", "0110", "100"], "no bar for a return date; On started only; Glow Lab's missed start stays unlit; a parcel only expected isn't sent");
+assert.deepEqual(bars, ["", "1000", "0110"], "no bar for a return date; On started only; Glow Lab's missed start stays unlit");
 assert.equal(await page.locator("#homePage .hx-live .hx-bar").nth(1).getAttribute("aria-label"), "Sent back, At the shop", "the bar says the steps seen");
-// The fifth is one line that opens the rest.
-const more = page.locator("#homePage .hx-note", { hasText: "1 more thing in progress" });
-assert.match(await more.innerText(), /Northfold/);
+// The fourth and fifth are one line that opens the rest, parcels newest first.
+const more = page.locator("#homePage .hx-note", { hasText: "2 more things in progress" });
+assert.match(await more.innerText(), /Kick Lane, Northfold/);
 await more.click(); let sh = page.locator(".rl-back .rl-sheet").last(); await sh.waitFor();
-assert.match(await sh.innerText(), /Northfold\s+On its way/); await closeTop();
+assert.match(await sh.innerText(), /Kick Lane\s+Arriving [\s\S]*Northfold\s+On its way/); await closeTop();
 // Each thing once: nothing in progress is on a shelf again.
 const squares = await page.locator("#homePage .hx-shelf .hx-sq").evaluateAll(cs => cs.map(c => c.getAttribute("aria-label")));
 assert.equal((await feedText()).match(/Cloudsurfer/g).length, 1, "the On order once");
@@ -148,35 +149,65 @@ const lg = await logo.evaluate(i => { const a = i.getBoundingClientRect(), b = i
 assert.deepEqual(lg, { inside: true, fit: "contain", back: "rgb(255, 255, 255)" }, "the logo whole, on white");
 // Price drops: the watched bag, its price now and before.
 assert.match(await page.locator("#homePage .hx-shelf").nth(1).innerText(), /Nike[\s\S]*£35\.00\s*£45\.00/);
-// Everything else, one line and one sheet.
-const also = page.locator("#homePage .hx-needs");
-assert.match(await also.innerText(), /5 shop payments with no receipt\s+And 1 more thing/);
-await also.click(); sh = page.locator(".rl-back .rl-sheet").last(); await sh.waitFor();
-assert.match(await sh.innerText(), /5 shop payments with no receipt[\s\S]*AI help is now on/); await closeTop();
+// Everything else that needs you: a row each, after the purchases; the payments' row opens them all.
+assert.deepEqual((await page.locator("#homePage .hx-needs").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim()), ["5 shop payments with no receipt Add photos of their receipts", "AI help is now on What it does, and how to switch it off"]);
+assert.ok(await page.evaluate(() => { const n = document.querySelector("#homePage .hx-needs"), sq = [...document.querySelectorAll("#homePage .hx-sq")].pop(); return Boolean(sq.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "after the purchases");
+await page.locator("#homePage .hx-needs").first().click(); sh = page.locator(".rl-back .rl-sheet").last(); await sh.waitFor();
+assert.match(await sh.innerText(), /No receipt yet[\s\S]*Pret A Manger[\s\S]*Caffe Nero/); await closeTop();
 // A card opens its page.
 await page.locator("#homePage .hx-live", { hasText: "Cloudsurfer" }).click(); await page.locator(".rl-back .rl-sheet").last().waitFor(); await closeTop();
 assert.deepEqual(await measure(), clean, "polish");
 assert.deepEqual(errors, []);
-console.log("ok - In progress first (a return date this week, returns, parcels), steps lit only when seen, the fifth behind one line, each thing once, shelves of 140px squares, photos fill, logos whole on white, the rest behind one line");
+// A parcel's steps (one of the cards once fewer things are moving): only expected, so sent isn't lit.
+HIDE = new Set([GLOW.id]); await open();
+assert.match((await page.locator("#homePage .hx-live").evaluateAll(cs => cs.map(c => c.getAttribute("aria-label"))))[2], /^Kick Lane\. Court Classic Trainers\. Arriving /, "then parcels, newest first");
+assert.equal(await page.locator("#homePage .hx-live").nth(2).evaluate(c => [...c.querySelectorAll(".hx-bar i")].map(i => i.classList.contains("on") ? 1 : 0).join("")), "100", "a parcel only expected isn't sent");
+HIDE = new Set(); await open();
+console.log("ok - In progress first (a return date this week, returns, parcels), steps lit only when seen, the fourth on behind one line, each thing once, shelves of 140px squares, photos fill, logos whole on white, a row each for the rest");
 
-// 2. The chips fit the phone whole; with bigger text they wrap, never cut a word; More opens the rest of Relay.
-assert.deepEqual(await page.locator("#view .h2-chip").allInnerTexts(), ["For you", "Watching", "Returns", "More"]);
-const cut = () => page.evaluate(() => [...document.querySelectorAll("#view .h2-chip")].filter(c => { const r = c.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map(c => c.innerText));
-assert.deepEqual(await cut(), [], "every chip whole on a 390pt phone");
-await page.evaluate(() => { for (const e of document.querySelectorAll("#view .h2-chip span")) e.style.setProperty("font-size", parseFloat(getComputedStyle(e).fontSize) * 1.3 + "px", "important"); });
+// 2. No chips; the rest of Relay as rows at the end, whole on the phone and with bigger text; each a tap.
+assert.equal(await page.locator("#view .h2-chip, #view .h2-chips").count(), 0, "no row of chips");
+const LINKS = ["Returns", "Watching", "All receipts", "Swap & resell", "Auctions", "Shops on Relay", "Wrapped"];
+assert.deepEqual(await page.locator("#homePage .hx-link .hx-lt").allInnerTexts(), LINKS);
+const cut = () => page.evaluate(() => [...document.querySelectorAll("#homePage .hx-link")].filter(c => { const r = c.getBoundingClientRect(), t = c.querySelector(".hx-lt"); return r.left < 0 || r.right > innerWidth || t.scrollWidth > t.clientWidth + 1; }).map(c => c.innerText));
+assert.deepEqual(await cut(), [], "every row whole on a 390pt phone");
+await page.evaluate(() => { for (const e of document.querySelectorAll("#homePage .hx-link span")) e.style.setProperty("font-size", parseFloat(getComputedStyle(e).fontSize) * 1.3 + "px", "important"); });
 assert.deepEqual(await cut(), [], "and with bigger text");
-await page.evaluate(() => { for (const e of document.querySelectorAll("#view .h2-chip span")) e.style.removeProperty("font-size"); });
+await page.evaluate(() => { for (const e of document.querySelectorAll("#homePage .hx-link span")) e.style.removeProperty("font-size"); });
 await page.waitForTimeout(450);
-await page.locator("#view .h2-chip", { hasText: "More" }).click(); sh = page.locator(".rl-back .rl-sheet").last(); await sh.waitFor();
-for (const n of ["Swap & resell", "Auctions", "Shops on Relay", "Wrapped"]) await sh.locator(".rl-arow", { hasText: n }).waitFor();
-await closeTop();
+// Returns: Home's inner screen, its own Back and title (rule 18), the top row out of the way; Back returns where Home was left.
+await page.locator("#homePage .hx-link", { hasText: "Returns" }).scrollIntoViewIfNeeded();
+const leftAt = await page.evaluate(() => window.scrollY);
+await page.locator("#homePage .hx-link", { hasText: "Returns" }).click();
+await page.locator("#homePage h1.title", { hasText: "Returns" }).waitFor();
+assert.equal(await page.locator("#homePage .rl-navback[data-back]").innerText(), "Home");
+assert.equal(await page.locator("#view .h2-top").isVisible(), false, "an inner screen shows its own bar, not Home's top row");
+assert.match(await page.locator("#homePage .h2-feed").innerText(), /lululemon[\s\S]*Return by/);
+await page.waitForTimeout(450);
+await page.locator("#homePage .rl-navback[data-back]").click(); await page.locator("#homePage .hx-h").first().waitFor();
+{ const y = await page.evaluate(() => window.scrollY); assert.ok(Math.abs(y - leftAt) < 4, "back where Home was left: " + y + " vs " + leftAt); }
+assert.equal(await page.locator("#view .h2-top").isVisible(), true);
+// Price drops' heading opens Watching; the Home tab brings For you back.
+await page.waitForTimeout(450);
+await page.locator("#homePage .hx-hb", { hasText: "Price drops" }).click(); await page.locator("#homePage h1.title", { hasText: "Watching" }).waitFor();
+await page.locator("#homePage .wl-card", { hasText: "Duffel" }).waitFor();
+await page.waitForTimeout(450); await page.evaluate(() => window.tabTap("profile")); await page.locator("#homePage .hx-h").first().waitFor();
+assert.equal(await page.locator("#homePage h1.title").count(), 0);
+// Wrapped and the rest are a tap from their rows.
+await page.waitForTimeout(450);
+await page.locator("#homePage .hx-link", { hasText: "Shops on Relay" }).click(); await page.waitForFunction(() => !document.getElementById("homePage"));
+await page.waitForTimeout(450); await page.evaluate(() => window.tabTap("profile")); await homeReady(page); await page.locator("#homePage .hx-h").first().waitFor();
+// Recent's heading opens all receipts.
+await page.waitForTimeout(450);
+await page.locator("#homePage .hx-hb", { hasText: "Recent" }).click(); await page.locator("#receiptsPage").waitFor();
+await page.waitForTimeout(450); await page.evaluate(() => window.tabTap("profile")); await homeReady(page); await page.locator("#homePage .hx-h").first().waitFor(); await page.waitForTimeout(600);
 // The tab bar never covers the last row.
 await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
-const gap = await page.evaluate(() => { const last = document.querySelector("#homePage .hx-all").getBoundingClientRect(), bar = document.querySelector("#foot").getBoundingClientRect(); return Math.round(bar.top - last.bottom); });
-assert.ok(gap >= 8, "All receipts clears the tab bar: " + gap);
+const gap = await page.evaluate(() => { const last = [...document.querySelectorAll("#homePage .hx-link")].pop().getBoundingClientRect(), bar = document.querySelector("#foot").getBoundingClientRect(); return Math.round(bar.top - last.bottom); });
+assert.ok(gap >= 8, "the last row clears the tab bar: " + gap);
 await page.evaluate(() => window.scrollTo(0, 0));
 await shot("home");
-console.log("ok - four chips, whole on the phone and with bigger text; More has the rest of Relay; the tab bar clears the last row");
+console.log("ok - no chips: rows at the end for the rest of Relay, whole with bigger text; Returns and Watching are inner screens with Back; headings open their lists; the tab bar clears the last row");
 
 // 3. Bigger text: nothing wider than the phone, every tap target still at least 44.
 await page.evaluate(() => { for (const e of document.querySelectorAll("#homePage *")) e.style.setProperty("font-size", parseFloat(getComputedStyle(e).fontSize) * 1.3 + "px", "important"); });

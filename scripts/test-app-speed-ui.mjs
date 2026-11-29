@@ -239,10 +239,9 @@ process.on("exit", () => { if (REPORT) console.log(JSON.stringify(results, null,
   assert.equal(await page.evaluate(() => document.body.style.overflow), "", "a receipt's page leaves the page scrollable");
   await page.evaluate(() => window.tabTap("profile")); await homeDrawn(page, "Home after a receipt's page");
   // Wrapped, from Home's chip.
-  // (Wrapped is in Home's More sheet, 25 Nov 2026: timed from its tap there, as it was from its chip.)
+  // (Wrapped was in Home's More sheet, 25 Nov 2026, and is a row at the end of Home since 29 Nov: timed from its tap.)
   await waitOutDoubleTap(page);
-  await page.locator("#view .h2-chip", { hasText: "More" }).first().click();
-  const wrappedRow = page.locator(".rl-back .rl-sheet .rl-arow", { hasText: "Wrapped" }); await wrappedRow.waitFor();
+  const wrappedRow = page.locator("#homePage .hx-link", { hasText: "Wrapped" }); await wrappedRow.waitFor(); await wrappedRow.scrollIntoViewIfNeeded();
   mark = Date.now();
   const w0 = await page.evaluate(() => performance.now());
   await wrappedRow.click();
@@ -257,8 +256,7 @@ process.on("exit", () => { if (REPORT) console.log(JSON.stringify(results, null,
   await homeDrawn(page, "Home after Wrapped");
   // Wrapped left by the phone's back (the swipe from the edge) instead of its cross.
   await waitOutDoubleTap(page);
-  await page.locator("#view .h2-chip", { hasText: "More" }).first().click();
-  await page.locator(".rl-back .rl-sheet .rl-arow", { hasText: "Wrapped" }).click();
+  await page.locator("#homePage .hx-link", { hasText: "Wrapped" }).click();
   await page.locator(".rl-story .rl-story-slide").first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(600); // as long as a person takes to decide to go back
   await page.goBack().catch(() => {}); await page.waitForTimeout(500);
@@ -327,7 +325,7 @@ process.on("exit", () => { if (REPORT) console.log(JSON.stringify(results, null,
   // (Connor, 18 Nov 2026: "after I sent the email it went back to Home and was frozen on a blank page for ages"): Home's
   // cards are there at once, and Relay's new answer is drawn when it comes.
   await waitOutDoubleTap(page);
-  // (Home's In progress shows four cards; a big account's parcel on its way is in the line for the rest, a tap away.)
+  // (Home's In progress shows three cards; a big account's parcel on its way is in the line for the rest, a tap away.)
   const kickCard = page.locator("#homePage .hx-live").filter({ hasText: "On its way" }).filter({ hasText: "Kick Lane" });
   if (await kickCard.count()) await kickCard.first().click();
   else { await page.locator("#homePage .hx-note", { hasText: "in progress" }).click(); await page.locator(".rl-back .rl-sheet .hx-note").filter({ hasText: "Kick Lane" }).filter({ hasText: "On its way" }).first().click(); }

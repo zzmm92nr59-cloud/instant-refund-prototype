@@ -1530,7 +1530,7 @@
     // unchosen chip words harder to read whenever a card passed behind them.
     "@media(max-width:760px){.h2-band{position:sticky;top:0;z-index:7;margin:calc(-1*(env(safe-area-inset-top) + 10px)) -18px 0;padding:calc(env(safe-area-inset-top) + 12px) 16px 6px;background:var(--rl-bg)}" +
     ".h2-band .h2-top{margin:0 0 5px}}" +
-    ".hl-sq.has-c{background:color-mix(in srgb,var(--h2-b) 17%,#fff);border-radius:22px;padding:8px 8px 12px}.hl-sq.has-c .hl-sqpic{border-radius:16px;background:#fff}.hl-sq.has-c .h2-art.rl-ill{background:#fff!important;color:var(--h2-c)!important}.hl-sq.has-c .hl-sqs,.hl-sq.has-c .hl-sqn,.hl-sq.has-c .hl-sqp{padding:0 4px;color:#000}.hl-sq.has-c .hl-sqn{color:rgba(0,0,0,.66)}.hl-grid{gap:12px 10px}.h2-chip:active>span{opacity:.7}.h2-chip:focus-visible>span{outline:2px solid var(--rl-text);outline-offset:2px}" +
+    ".hl-sq.has-c{background:color-mix(in srgb,var(--h2-b) 17%,#fff);border-radius:22px;padding:8px 8px 12px}.hl-sq.has-c .hl-sqpic{border-radius:16px;background:#fff}.hl-sq.has-c .h2-art.rl-ill{background:#fff!important;color:var(--h2-c)!important}.hl-sq.has-c .hl-sqs,.hl-sq.has-c .hl-sqn,.hl-sq.has-c .hl-sqp{padding:0 4px;color:#000}.hl-sq.has-c .hl-sqn{color:rgba(0,0,0,.66)}.hl-grid{gap:12px 10px}" +
     ".h2-feed{display:flex;flex-direction:column;gap:16px}.h2-feed>*{scroll-snap-align:start}.h2-feed>.h2-nosnap{scroll-snap-align:none}" +
     // Two other ways Home can look (Connor, 15 Nov), chosen in Profile, Home layout: "today" (what needs you, then a list) and
     // "wallet" (your latest things as photo squares). Neither snaps one card per flick.
@@ -12732,7 +12732,7 @@
       ".hx-sq{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:140px;display:flex;flex-direction:column;min-width:0;transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent}" +
       ".hx-sq-s{margin-top:9px;font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hx-sq-n{font-size:14px;line-height:19px;color:var(--rl-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
       ".hx-sq-p{margin-top:1px;font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text)}.hx-sq-was{margin-left:6px;font-weight:400;color:var(--rl-text2);text-decoration:line-through}" +
-      ".hx-shelf{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none;scroll-padding:0 16px;scroll-snap-type:x proximity;content-visibility:auto;contain-intrinsic-size:auto 220px}.hx-shelf::-webkit-scrollbar{display:none}.hx-shelf>.hx-sq{scroll-snap-align:start}" +
+      ".hx-shelf{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none;scroll-padding:0 16px;scroll-snap-type:x proximity}.hx-shelf::-webkit-scrollbar{display:none}.hx-shelf>.hx-sq{scroll-snap-align:start}" +
       ".hx-live{box-sizing:border-box;cursor:pointer;display:flex;gap:14px;padding:0;margin-bottom:16px;border-radius:16px;background:none;transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent;outline:none}" +
       ".hx-live-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:6px 0 2px}" +
       ".hx-live-t>b{font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
@@ -12902,12 +12902,17 @@
     // purchases (25 Nov 2026 they sat behind one line, which hid a payment's own words: "H&M, £34.99 on 20 Nov").
     needs.filter(function (x) { return !x.w && !x.top; }).forEach(function (x) { var r = nowNote(x); r.classList.add("hx-needs"); box.appendChild(r); });
     if (!all.length && !first) box.appendChild(el("p", { className: "h2-calm", text: "What you buy shows up here as Relay finds the receipts." }));
-    if (go.links && go.links.length) box.appendChild(el("nav", { className: "hx-links", ariaLabel: "More on Relay" }, go.links.map(function (l) {
-      return el("button", { type: "button", className: "hx-link" + (l.cls ? " " + l.cls : ""), onclick: tapOnce(l.open) }, [accIc(l.icon, 20, "hx-li"), el("span", { className: "hx-lt", text: l.title }), l.n ? el("span", { className: "hx-ln", text: l.n }) : null, accIc("chev", 16, "rl-arow-c")].filter(Boolean));
-    })));
+    if (go.links && go.links.length) box.appendChild(nowLinks(go.links));
   }
-  // A shelf to scroll sideways. Its pictures are asked for as it comes near the screen (the first three straight away), and
-  // a shelf below the first screen isn't laid out until it's scrolled to (content-visibility, its height kept).
+  function nowLinks(links) {
+    nowStyle();
+    return el("nav", { className: "hx-links", ariaLabel: "More on Relay" }, links.map(function (l) {
+      return el("button", { type: "button", className: "hx-link" + (l.cls ? " " + l.cls : ""), onclick: tapOnce(l.open) }, [accIc(l.icon, 20, "hx-li"), el("span", { className: "hx-lt", text: l.title }), l.n ? el("span", { className: "hx-ln", text: l.n }) : null, accIc("chev", 16, "rl-arow-c")].filter(Boolean));
+    }));
+  }
+  // A shelf to scroll sideways. Its pictures are asked for as it comes near the screen (the first three straight away).
+  // (content-visibility on shelves was tried, 29 Nov 2026: a shelf off the screen then guessed its height, so the page's
+  // length changed as one came into view and Back to Home landed a little off where it was left.)
   function nowShelf(squares) {
     var row = el("div", { className: "hx-shelf" }, squares);
     return row;
@@ -13013,9 +13018,12 @@
         if (look === "cards") list.forEach(function (e) { feed.appendChild(feedCard(e)); });
         else if (list.length) feed.appendChild(el("div", { className: "hl-grid" }, list.map(walletSquare)));
       }
-      if (state.pick === "you" && (state.both[1].length || state.both[0].length) && (look === "cards" || homeFocus() === "orders")) feed.appendChild(feedCard({ small: true, icon: "doc", line: "All receipts", open: goReceipts }));
-      firstScreen();
+      // The big Cards layout and Orders first end with the same rows (All receipts among them).
+      if (state.pick === "you" && (look === "cards" || homeFocus() === "orders")) feed.appendChild(nowLinks(homeLinks(sets, watched)));
+      // (Measured in the next frame, with the layout the browser does anyway to show it, not forced in the middle of drawing.)
+      laterFirstScreen();
     };
+    var fsQueued = false, laterFirstScreen = function () { if (fsQueued) return; fsQueued = true; (window.requestAnimationFrame || setTimeout)(function () { fsQueued = false; firstScreen(); }); };
     // Watching (Connor, 23 Nov 2026: "this page layout is awful. Boxes overlap options etc and it's very laggy"): one list,
     // a row per watched thing, the whole row one tap to its page. Only real products from the shops, with their own photo
     // and the shop's name (Connor, 18 Nov 2026); one a shop's website no longer has is left off, with one line saying so

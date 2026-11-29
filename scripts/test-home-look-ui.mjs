@@ -223,19 +223,18 @@ for (const look of ["today", "wallet"]) {
     assert.ok(caps.every(([shop, name]) => !name || name.toLowerCase() !== String(shop).toLowerCase()), "no shop name twice: " + JSON.stringify(caps));
     assert.deepEqual(await page.evaluate(() => [window.relayCleanName("lululemon Align™ High-Rise Pant", "lululemon"), window.relayCleanName("Nespresso", "Nespresso"),
       window.relayCleanName("W Restfeel Slide TOPK/TOPK/SODA", "lululemon"), window.relayCleanName("iPhone 15 Case", "Apple")]), ["Align High-Rise Pant", "", "W Restfeel Slide", "iPhone 15 Case"]);
-    // The top row: what's on Home, then More with the rest of Relay; every chip whole on the phone (never cut mid-word).
-    assert.deepEqual(await page.locator("#view .h2-chip").allInnerTexts(), ["For you", "Watching", "Returns", "More"]);
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#view .h2-chip")].filter(c => c.getBoundingClientRect().right > innerWidth).map(c => c.innerText)), [], "no chip off the edge");
-    await page.locator("#view .h2-chip", { hasText: "More" }).click();
-    for (const c of ["Swap & resell", "Auctions", "Shops on Relay", "Wrapped"]) await page.locator(".rl-back .rl-sheet .rl-arow", { hasText: c }).waitFor();
-    await page.locator(".rl-back").last().click({ position: { x: 20, y: 20 } }); await page.locator(".rl-back").waitFor({ state: "detached" }); await page.waitForTimeout(450);
-    await page.locator("#view .h2-chip", { hasText: "Watching" }).click();
+    // No chips (Connor, 29 Nov 2026): what was on them and in More is a row each at the end of Home, every row whole on the phone.
+    assert.equal(await page.locator("#view .h2-chip").count(), 0, "no chips");
+    const rows = await page.locator("#homePage .hx-link .hx-lt").allInnerTexts();
+    for (const c of ["Watching", "All receipts", "Swap & resell", "Auctions", "Shops on Relay", "Wrapped"]) assert.ok(rows.includes(c), c + " is a row: " + JSON.stringify(rows));
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#homePage .hx-link")].filter(c => c.getBoundingClientRect().right > innerWidth).map(c => c.innerText)), [], "no row off the edge");
+    await page.locator("#homePage .hx-link", { hasText: "Watching" }).click();
     await page.getByText("Nothing watched yet.", { exact: false }).waitFor();
-    await page.locator("#view .h2-chip", { hasText: "For you" }).click(); await page.locator(".hx-sq").first().waitFor();
-    // Wrapped on Home (More) plays this year's story straight away, not a page first (Connor, 18 Nov 2026).
     await page.waitForTimeout(450);
-    await page.locator("#view .h2-chip", { hasText: "More" }).click();
-    await page.locator(".rl-back .rl-sheet .rl-arow", { hasText: "Wrapped" }).click();
+    await page.locator("#homePage .rl-navback[data-back]").click(); await page.locator(".hx-sq").first().waitFor();
+    // Wrapped on Home (its row) plays this year's story straight away, not a page first (Connor, 18 Nov 2026).
+    await page.waitForTimeout(450);
+    await page.locator("#homePage .hx-link", { hasText: "Wrapped" }).click();
     await page.locator(".rl-story[role=dialog]").waitFor();
     assert.notEqual(await page.evaluate(() => window.page), "wrapped", "no page in between");
     await page.locator(".rl-story-x").click(); await page.locator(".rl-story").waitFor({ state: "detached" });
@@ -249,7 +248,7 @@ for (const look of ["today", "wallet"]) {
   await page.locator(".rl-sheet").last().waitFor(); await page.waitForTimeout(450); await page.locator(".rl-back").last().click({ position: { x: 20, y: 20 } }); await page.locator(".rl-back").waitFor({ state: "detached" });
 }
 await page.evaluate(() => localStorage.setItem("relay-home-look", "cards"));
-console.log("ok - Home's other layouts: Today is gone (it shows For you), and For you (In progress, then a shelf of 140px squares with labels), four whole chips with More, polished, each opens its page");
+console.log("ok - Home's other layouts: Today is gone (it shows For you), and For you (In progress, then a shelf of 140px squares with labels), no chips: a whole row each for the rest of Relay, polished, each opens its page");
 
 // 3. From Home: All receipts, the bell (how many things are watched) and, through Receipts and Browse, Returns & swaps and
 //    Wrapped, each open their page. (The four tiles under the old wallet are gone; these are where each now lives.)

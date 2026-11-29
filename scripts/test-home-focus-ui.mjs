@@ -138,19 +138,23 @@ const allErrors = [];
   // The inbox to connect again leads, a row of its own.
   assert.match(await page.locator("#homePage .hx > .hx-note").first().innerText(), /^Connect Outlook again/);
   const live = await page.locator("#homePage .hx-live").evaluateAll(cs => cs.map(c => c.getAttribute("aria-label")));
-  assert.equal(live.length, 4, "only what's moving: " + JSON.stringify(live));
+  assert.equal(live.length, 3, "only what's moving, three cards at most: " + JSON.stringify(live));
   assert.match(live[0], /^Glow Lab\. Vitamin C Serum\. 2 days to return\. Return by /, "the return closing soonest first");
   assert.equal(live[0], "Glow Lab. Vitamin C Serum. 2 days to return. Return by " + shortDay(day(2)));
   assert.match(live[1], /^Harlow & Co\. Wool Coat\. 6 days to return\./);
   assert.equal(live[2], "Kiln Road. Stoneware Mug. Return started", "the return under way, as the shop knows it (nothing said about posting)");
-  assert.match(live[3], /^Northfold\. Flow Flared Pant\. On its way/, "the parcel on its way");
+  // (Three cards at most since 29 Nov 2026: the fourth, the parcel, is the one line under them, a tap away.)
+  const moreLine = page.locator("#homePage .hx > .hx-note", { hasText: "1 more thing in progress" });
+  assert.match(await moreLine.innerText(), /Northfold/, "the parcel on its way");
+  await waitOutDoubleTap(page); await moreLine.click();
+  assert.match(await page.locator(".rl-back .rl-sheet").last().innerText(), /Northfold\s+On its way/); await close(page);
   const stClass = name => page.locator("#homePage .hx-live", { hasText: name }).locator(".hx-st").getAttribute("class");
   assert.equal(await stClass("Vitamin C Serum"), "hx-st urgent", "red in the last three days");
   assert.equal(await stClass("Wool Coat"), "hx-st soon", "amber in the last week");
   const recent = await page.locator("#homePage .hx-shelf .hx-sq").evaluateAll(cs => cs.map(c => c.getAttribute("aria-label")));
   assert.ok(recent.some(t => /Court Classic Trainers/.test(t)) && recent.some(t => /Vertuo Pods/.test(t)) && recent.some(t => /Linen Overshirt/.test(t)), "the latest: " + JSON.stringify(recent));
   assert.ok(!recent.some(t => /Vitamin C Serum|Wool Coat|Flow Flared Pant|Stoneware Mug/.test(t)), "each thing once: what's above isn't repeated");
-  // The bank payment with no receipt: behind the one line at the end.
+  // The bank payment with no receipt: a row of its own after the purchases.
   assert.match(await page.locator("#homePage .hx-needs").innerText(), /^H&M, £34\.99 on /, "the bank payment with no receipt");
   assert.ok(!(await page.locator("#homePage .h2-feed").innerText()).includes("Sample Tote"), "no test shop order without testing tools");
   // A card is one tap: it opens the thing's own page, with what can be done.
@@ -182,7 +186,7 @@ const allErrors = [];
   reset({ receipts: [SHOES, PODS], needReceipt: [], reconnect: false, orders: [] });
   const { ctx, page, errors } = await shopper();
   assert.deepEqual(await heads(page), ["Recent"]);
-  assert.equal(await page.locator("#homePage .hx-live, #homePage .hx-needs, #homePage .hx > .hx-note:not(.hx-all)").count(), 0, "no urgent cards (only All receipts at the end)");
+  assert.equal(await page.locator("#homePage .hx-live, #homePage .hx-needs, #homePage .hx > .hx-note").count(), 0, "no urgent cards (only the rows for the rest of Relay at the end)");
   assert.equal(await page.locator("#homePage .hx-shelf .hx-sq").count(), 2, "the two purchases");
   await polished(page, "receipts first, nothing urgent");
   await shot(page, "receipts-first-calm");

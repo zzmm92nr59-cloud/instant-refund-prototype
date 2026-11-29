@@ -193,7 +193,7 @@ const allErrors = [];
   assert.ok(!needs.some(t => /^Northwind\. (Flared Pant|3 items)|Return started/.test(t)), "never the whole order");
   assert.equal((await page.locator("#homePage .h2-feed").innerText()).match(/Northwind/g).length, 1, "the order once on Home");
   await page.screenshot({ path: SHOTS + "/items-home.png" });
-  await page.locator(".h2-chip", { hasText: "Returns" }).click(); await page.waitForTimeout(300);
+  await page.locator("#homePage .hx-link", { hasText: "Returns" }).click(); await page.locator("#homePage h1.title", { hasText: "Returns" }).waitFor(); await page.waitForTimeout(300);
   let squares = await page.locator("#homePage .hl-sq").evaluateAll(xs => xs.map(x => x.getAttribute("aria-label")));
   assert.ok(squares.some(s => /Northwind/.test(s) && /1 of 3 going back/.test(s)), "Returns says how many of the order: " + JSON.stringify(squares));
   assert.ok(!squares.some(s => /Northwind/.test(s) && /Return started/.test(s)), "never 'Return started' for the whole order");
@@ -206,8 +206,8 @@ const allErrors = [];
   assert.equal(north.length, 1, "one card, for the one item: " + JSON.stringify(north));
   assert.match(north[0], /Cropped Tee, 1 of 3 in this order/); assert.ok(!/Flared Pant|Wool Socks/.test(north[0]), "the kept items aren't in Returns: " + north[0]);
   await page.evaluate(() => window.go("profile")); await homeReady(page);
-  // (Home remembers the chip that was picked: back to "For you", where "In progress" is.)
-  await page.locator(".h2-chip", { hasText: "For you" }).click(); await page.locator("#homePage .hx-h").first().waitFor(); await page.waitForTimeout(500);
+  // (Coming back to Home from another page opens For you, where "In progress" is: Returns is an inner screen of Home.)
+  await page.locator("#homePage .hx-h").first().waitFor(); assert.equal(await page.locator("#homePage h1.title").count(), 0, "For you, not Returns"); await page.waitForTimeout(500);
   // 4. Change it: everything.
   sh = await openOrder(page, "Northwind");
   await sh.getByRole("button", { name: "Change what's going back" }).click();
