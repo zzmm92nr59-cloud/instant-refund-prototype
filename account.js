@@ -458,9 +458,9 @@
     ["gamepad", /\b(playstation|ps5|xbox|nintendo|switch oled|controller|console|steam|coins|gems|diamonds|v-?bucks|robux|match masters|royal match|candy crush|game pass|in-app)\b/i],
     ["laptop", /\b(laptop|macbook|chromebook|computer|monitor|keyboard|mouse|ipad|tablet|kindle paperwhite)\b/i],
     ["plug", /\b(chargers?|cables?|adapters?|plugs?|batter(y|ies)|power bank|usb|hdmi|smart ?watch|apple watch|fitbit)\b/i],
+    ["lamp", /\b(lamps?|lights?|lighting|bulbs?|lanterns?)\b/i],
     ["bed", /\b(beds?|mattress(es)?|duvets?|pillows?|bedding|sheets|tempur|bensons|dreams)\b/i],
     ["sofa", /\b(sofas?|armchairs?|chairs?|bean ?bags?|beanbags|stools?|tables?|furniture|dfs|sofology)\b/i],
-    ["lamp", /\b(lamps?|lights?|lighting|bulbs?|lanterns?)\b/i],
     ["candle", /\b(candles?|diffusers?|wax melts?|reed diffuser|yankee|neom)\b/i],
     ["flower", /\b(flowers?|bouquets?|roses?|florist|plants?|seeds|garden|eflorist|interflora|bloom)\b/i],
     ["pan", /\b(pans?|pots?|cookware|kettles?|toasters?|air fryer|blenders?|ninja|knives|kitchen|mugs?|plates|bowls|cutlery|towels?|nespresso machine)\b/i],
@@ -557,7 +557,7 @@
     var named = (x.items || []).filter(function (i) { return i && i.name; });
     if (named.length <= 1 && x.hasImage && x.id) apiBlob("/relay/my/receipts/" + x.id + "/image").then(function (u) {
       if (!u) return logo();
-      box.textContent = ""; box.classList.add("rl-has-photo"); box.appendChild(el("img", { src: u, alt: "" }));
+      box.textContent = ""; box.classList.add("rl-has-photo"); box.appendChild(el("img", { src: u, alt: "", decoding: "async", width: px * 2, height: px * 2 }));
     });
     else logo();
   }
@@ -1529,13 +1529,8 @@
     // background. It is solid on purpose: a see-through, blurred band was tried and made the search hint and the
     // unchosen chip words harder to read whenever a card passed behind them.
     "@media(max-width:760px){.h2-band{position:sticky;top:0;z-index:7;margin:calc(-1*(env(safe-area-inset-top) + 10px)) -18px 0;padding:calc(env(safe-area-inset-top) + 12px) 16px 6px;background:var(--rl-bg)}" +
-    ".h2-band .h2-top{margin:0 0 5px}.h2-band .h2-chips{margin:0 -16px;padding:0 16px}}" +
-    // Chips: a 38px pill for the chosen one inside a 44px button (rule 4), the others plain words.
-    // (Four chips fit a 390pt phone whole; with bigger text they go onto a second line rather than off the edge mid-word.)
-    ".h2-chips{display:flex;flex-wrap:wrap;gap:0 4px;margin:0 -16px 6px;padding:0 16px}" +
-    ".h2-chip{all:unset;box-sizing:border-box;flex:none;height:44px;display:inline-flex;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
-    ".h2-chip>span{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text2);white-space:nowrap;transition:background .15s,color .15s}" +
-    ".h2-chip[aria-pressed=true]>span{background:var(--rl-fill);color:var(--rl-text)}.h2-chip>span{background:var(--rl-fill);color:var(--rl-text);height:36px;padding:0 14px}.h2-chip[aria-pressed=true]>span{background:#101828;color:#fff}.hl-sq.has-c{background:color-mix(in srgb,var(--h2-b) 17%,#fff);border-radius:22px;padding:8px 8px 12px}.hl-sq.has-c .hl-sqpic{border-radius:16px;background:#fff}.hl-sq.has-c .h2-art.rl-ill{background:#fff!important;color:var(--h2-c)!important}.hl-sq.has-c .hl-sqs,.hl-sq.has-c .hl-sqn,.hl-sq.has-c .hl-sqp{padding:0 4px;color:#000}.hl-sq.has-c .hl-sqn{color:rgba(0,0,0,.66)}.hl-grid{gap:12px 10px}.h2-chip:active>span{opacity:.7}.h2-chip:focus-visible>span{outline:2px solid var(--rl-text);outline-offset:2px}" +
+    ".h2-band .h2-top{margin:0 0 5px}}" +
+    ".hl-sq.has-c{background:color-mix(in srgb,var(--h2-b) 17%,#fff);border-radius:22px;padding:8px 8px 12px}.hl-sq.has-c .hl-sqpic{border-radius:16px;background:#fff}.hl-sq.has-c .h2-art.rl-ill{background:#fff!important;color:var(--h2-c)!important}.hl-sq.has-c .hl-sqs,.hl-sq.has-c .hl-sqn,.hl-sq.has-c .hl-sqp{padding:0 4px;color:#000}.hl-sq.has-c .hl-sqn{color:rgba(0,0,0,.66)}.hl-grid{gap:12px 10px}.h2-chip:active>span{opacity:.7}.h2-chip:focus-visible>span{outline:2px solid var(--rl-text);outline-offset:2px}" +
     ".h2-feed{display:flex;flex-direction:column;gap:16px}.h2-feed>*{scroll-snap-align:start}.h2-feed>.h2-nosnap{scroll-snap-align:none}" +
     // Two other ways Home can look (Connor, 15 Nov), chosen in Profile, Home layout: "today" (what needs you, then a list) and
     // "wallet" (your latest things as photo squares). Neither snaps one card per flick.
@@ -1660,7 +1655,7 @@
     ".h2-feed.tint .h2-card.has-c{background:var(--h2-c);color:#fff}.h2-feed.tint .h2-card.has-c .h2-head-t span,.h2-feed.tint .h2-card.has-c .h2-line-t span{color:#fff}" +
     ".h2-feed.tint .h2-card.has-c .h2-go{background:rgba(255,255,255,.24);color:#fff}.h2-feed.tint .h2-card.has-c .h2-logo{background:#fff;color:#101828}" +
     ".h2-feed.tint .h2-card.has-c+.h2-strip{background:var(--h2-c);box-shadow:inset 0 0 0 400px rgba(0,0,0,.28);color:#fff}" +
-    "@media(prefers-reduced-motion:reduce){.h2-item,.h2-chip{transition:none}.h2-item:active{transform:none}}" +
+    "@media(prefers-reduced-motion:reduce){.h2-item{transition:none}.h2-item:active{transform:none}}" +
     // Dark screens (rule 11): a drawing sits on a dark tile, as Home's pictures do today, never on a pale panel. A real
     // photo still fills the area, and a shop's logo keeps the white it was made for.
     "@media (prefers-color-scheme: dark) and (min-resolution: 9999dppx){.h2-art.rl-ill{background:rgba(255,255,255,.08)!important;color:var(--h2-ink,#C9D0DF)!important}.h2-pic:has(.rl-ill) .h2-price{background:rgba(255,255,255,.18)}" +
@@ -1729,7 +1724,7 @@
     fashion: ["#FCE7F3", "#9D174D", '<path d="M9 3.5 4 5.8 2.5 10l3.2 1.3L7 10v10.5h10V10l1.3 1.3 3.2-1.3L20 5.8 15 3.5c-.4 1.5-1.6 2.5-3 2.5s-2.6-1-3-2.5Z"/>'],
     electronics: ["#E0F2FE", "#075985", '<rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 19h19"/>'],
     food: ["#FEF3C7", "#92400E", '<path d="M4.5 9.5h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z"/><path d="M16.5 11h1.25a2.25 2.25 0 0 1 0 4.5H16"/><path d="M8.5 3.5c-.6.8-.6 1.7 0 2.5M12.5 3.5c-.6.8-.6 1.7 0 2.5"/>'],
-    home: ["#ECFCCB", "#3F6212", '<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>'],
+    home: ["#E3F3E8", "#1F6B3D", '<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>'],
     beauty: ["#FAE8FF", "#86198F", '<path d="M11 3.5c.5 3.6 2.4 5.5 6 6-3.6.5-5.5 2.4-6 6-.5-3.6-2.4-5.5-6-6 3.6-.5 5.5-2.4 6-6Z"/><path d="M18 14.5c.3 1.6 1 2.3 2.5 2.5-1.5.2-2.2.9-2.5 2.5-.3-1.6-1-2.3-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5Z"/>'],
     travel: ["#E0E7FF", "#3730A3", '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3.5 12.5h17"/>'],
     experiences: ["#FFEDD5", "#9A3412", '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5Z"/><path d="M14.5 6v12" stroke-dasharray="1.5 2"/>'],
@@ -6066,6 +6061,7 @@
     download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
     doc: '<path d="M7 3.5h7l4 4v13H7Z"/><path d="M14 3.5v4h4M10 12h5M10 16h5"/>',
     help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.5M12 17h.01"/>',
+    ret: '<path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5h10a5 5 0 0 1 0 10H11"/>',
     gavel: '<path d="M13.5 4.5 19.5 10.5 16.5 13.5 10.5 7.5Z"/><path d="m13.5 10.5-8.5 8.5"/><path d="M13 20.5h8"/>',
     swap: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
@@ -12709,32 +12705,43 @@
     if (nowCss) return; nowCss = true;
     var st = document.createElement("style");
     st.textContent =
-      ".hx{display:flex;flex-direction:column;min-width:0}.hx-h{margin:22px 2px 12px;font-size:20px;line-height:25px;font-weight:700;color:var(--rl-text)}.hx>.hx-h:first-child{margin-top:6px}" +
+      ".hx{display:flex;flex-direction:column;min-width:0}.hx-h{margin:26px 0 10px;font-size:20px;line-height:25px;font-weight:700;letter-spacing:-.01em;color:var(--rl-text)}.hx>.hx-h:first-child{margin-top:4px}" +
+      // A heading that opens its whole list: the name and a chevron, the full 44px tall, pressed like any button.
+      ".hx-h.hx-hl{margin-top:16px;margin-bottom:0}.hx-hb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:2px;min-height:44px;margin-bottom:4px;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;transition:opacity .12s}" +
+      ".hx-hb:active{opacity:.55}.hx-hb:focus-visible{outline:2px solid var(--rl-text);outline-offset:2px;border-radius:6px}.hx-hc{display:inline-flex;color:var(--rl-text2);margin-top:1px}" +
       ".hx-pic{position:relative;flex:none;display:block;width:140px;height:140px;border-radius:16px;overflow:hidden;background:var(--rl-fill)}" +
       ".hx-pic .h2-art svg{max-width:58%;max-height:58%}.hx-pic .h2-art.rl-has-logo{background:#fff!important;box-shadow:inset 0 0 0 1px var(--rl-line);border-radius:16px}" +
       ".hx-pic .h2-art>img.rl-logo-img{left:22%!important;top:22%!important;width:56%!important;height:56%!important;object-fit:contain}.hx-pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}" +
-      ".hx-tag{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);box-sizing:border-box;padding:3px 9px;border-radius:12px;font-size:13px;line-height:18px;font-weight:600;background:#fff;color:#101828;box-shadow:0 1px 2px rgba(16,24,40,.16);overflow-wrap:anywhere}" +
+      ".hx-tag{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);box-sizing:border-box;padding:2px 8px;border-radius:10px;font-size:13px;line-height:18px;font-weight:600;letter-spacing:-.01em;background:#fff;color:#101828;box-shadow:0 1px 2px rgba(16,24,40,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
       ".hx-tag.info{background:#2B59C3;color:#fff}.hx-tag.urgent{background:#d92d20;color:#fff}.hx-tag.soon{background:#f5a524;color:#3b2500}.hx-tag.good{background:#067647;color:#fff}" +
       ".hx-st{display:inline-flex;align-items:center;gap:7px;font-size:14px;line-height:19px;font-weight:600;color:var(--rl-text)}.hx-st::before{content:\"\";flex:none;width:8px;height:8px;border-radius:4px;background:var(--rl-text2)}" +
       ".hx-st.info{color:#2B59C3}.hx-st.info::before{background:#2B59C3}.hx-st.urgent{color:#b42318}.hx-st.urgent::before{background:#d92d20}.hx-st.soon{color:#93370d}.hx-st.soon::before{background:#f5a524}" +
-      ".hx-needs,.hx-note{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px 10px 12px;border-radius:18px;background:var(--rl-card);transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent}" +
+      ".hx-needs,.hx-note{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px 10px 12px;border-radius:18px;background:var(--rl-bg);box-shadow:inset 0 0 0 1px var(--rl-line);transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent}" +
       ".hx-needs:active,.hx-note:active,.hx-sq:active,.hx-live:active{transform:scale(.98);opacity:.85}.hx-needs:focus-visible,.hx-note:focus-visible,.hx-sq:focus-visible,.hx-live:focus-visible{outline:2px solid var(--rl-text);outline-offset:2px}" +
       ".hx-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.hx-t b{font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text);overflow-wrap:anywhere}.hx-t span{font-size:14px;line-height:19px;color:var(--rl-text2);overflow-wrap:anywhere}" +
       ".hx-needs .rl-arow-c,.hx-note .rl-arow-c{flex:none;display:inline-flex;color:var(--rl-text2)}" +
       ".hx-si{flex:none;width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:var(--rl-fill);color:var(--rl-text)}.hx-si.urgent{background:#fee4e2;color:#b42318}.hx-si.good{background:#dcfae6;color:#067647}" +
       ".hx-slist{display:flex;flex-direction:column;margin-top:6px}.hx-slist .hx-note{background:none;border-radius:0;padding:10px 0;border-bottom:1px solid var(--rl-line)}.hx-slist .hx-note:last-child{border-bottom:0}" +
-      ".hx>.hx-note,.hx>.rl-po{margin-bottom:10px}.hx-all{margin-top:22px}.hx>.hx-needs{margin-top:22px}" +
+      ".hx>.hx-note,.hx>.rl-po{margin-bottom:10px}.hx>.hx-needs{margin:0}.hx>.hx-needs+.hx-needs{margin-top:10px}.hx-shelf+.hx-needs,.hx-shelf+.hx-note{margin-top:26px}.hx-live+.hx-note{margin-top:4px}" +
+      // The rest of Relay at the end of Home: plain rows with a hairline between, no box round them.
+      ".hx-links{display:flex;flex-direction:column;margin-top:30px;border-top:1px solid var(--rl-line)}" +
+      ".hx-link{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 2px;border-bottom:1px solid var(--rl-line);-webkit-tap-highlight-color:transparent;transition:opacity .12s}" +
+      ".hx-link:active{opacity:.55}.hx-link:focus-visible{outline:2px solid var(--rl-text);outline-offset:-2px}.hx-li{flex:none;display:inline-flex;color:var(--rl-text)}" +
+      ".hx-lt{flex:1;min-width:0;font-size:16px;line-height:21px;color:var(--rl-text)}.hx-ln{font-size:15px;color:var(--rl-text2)}.hx-link .rl-arow-c{flex:none;display:inline-flex;color:var(--rl-text2)}" +
+      ".hx-title{margin:2px 0 14px}" +
       ".hx-sq{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:140px;display:flex;flex-direction:column;min-width:0;transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent}" +
       ".hx-sq-s{margin-top:9px;font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hx-sq-n{font-size:14px;line-height:19px;color:var(--rl-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
       ".hx-sq-p{margin-top:1px;font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text)}.hx-sq-was{margin-left:6px;font-weight:400;color:var(--rl-text2);text-decoration:line-through}" +
-      ".hx-shelf{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none;scroll-padding:0 16px;scroll-snap-type:x proximity}.hx-shelf::-webkit-scrollbar{display:none}.hx-shelf>.hx-sq{scroll-snap-align:start}" +
-      ".hx-live{box-sizing:border-box;cursor:pointer;display:flex;gap:14px;padding:10px 14px 10px 10px;margin-bottom:10px;border-radius:24px;background:var(--rl-card);transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent;outline:none}" +
-      ".hx-live .hx-pic{background:var(--rl-bg)}.hx-live-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:4px 0}" +
+      ".hx-shelf{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none;scroll-padding:0 16px;scroll-snap-type:x proximity;content-visibility:auto;contain-intrinsic-size:auto 220px}.hx-shelf::-webkit-scrollbar{display:none}.hx-shelf>.hx-sq{scroll-snap-align:start}" +
+      ".hx-live{box-sizing:border-box;cursor:pointer;display:flex;gap:14px;padding:0;margin-bottom:16px;border-radius:16px;background:none;transition:transform .12s,opacity .12s;-webkit-tap-highlight-color:transparent;outline:none}" +
+      ".hx-live-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:6px 0 2px}" +
       ".hx-live-t>b{font-size:15px;line-height:20px;font-weight:600;color:var(--rl-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-      ".hx-live-n{font-size:15px;line-height:20px;color:var(--rl-text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.hx-live-t .hx-st{margin-top:auto;padding-top:6px}" +
+      ".hx-live-n{font-size:15px;line-height:20px;color:var(--rl-text2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.hx-live-t .hx-st{margin-top:12px}" +
       ".hx-bar{display:flex;gap:4px;margin-top:10px}.hx-bar i{flex:1;height:5px;border-radius:3px;background:var(--rl-fill)}.hx-bar i.on{background:#2B59C3}" +
       ".hx-next{font-size:14px;line-height:19px;color:var(--rl-text2);margin-top:6px}" +
-      "@media(prefers-reduced-motion:reduce){.hx-needs,.hx-note,.hx-sq,.hx-live{transition:none}}";
+      "@media(prefers-reduced-motion:reduce){.hx-needs,.hx-note,.hx-sq,.hx-live,.hx-hb,.hx-link{transition:none}}" +
+      // Returns or Watching open as Home's own inner screen: its Back and title instead of Home's top row.
+      ".h2-band.h2-band-off{display:none}";
     document.head.appendChild(st);
   }
   // Where a purchase has got to, in a few words, and its colour; null when nothing is happening with it. For a return Relay
@@ -12777,11 +12784,33 @@
     if (e.via) return (e.count > 1 ? e.count + " items on " : "Ordered on ") + e.via;
     return e.count > 1 ? e.count + " items" : cleanName(e.title, e.shop);
   }
-  function nowPic(e) {
+  // later: the picture is fetched only once its square comes near the screen (a shelf's fourth square on, or anything
+  // further down), so the first screen's pictures aren't kept waiting behind ones nobody has scrolled to.
+  function nowPic(e, later) {
     var box = el("span", { className: "hx-pic" }), art = el("span", { className: "h2-art" }); art.setAttribute("aria-hidden", "true"); box.appendChild(art);
-    if (e.via) illustrate(art, { items: [{ name: (e.tiles && e.tiles[0] && e.tiles[0].name) || e.title || "" }], retailer: { name: e.shop }, category: e.cat }, 96);
-    else if (e.pic) e.pic(art); else if (e.tiles && e.tiles[0]) e.tiles[0].draw(art);
+    var paint = function () {
+      if (e.via) illustrate(art, { items: [{ name: (e.tiles && e.tiles[0] && e.tiles[0].name) || e.title || "" }], retailer: { name: e.shop }, category: e.cat }, 96);
+      else if (e.pic) e.pic(art); else if (e.tiles && e.tiles[0]) e.tiles[0].draw(art);
+    };
+    if (later) nearScreen(box, paint); else paint();
     return box;
+  }
+  // Runs fn once node is within about a screen of being seen (straight away where the browser can't tell).
+  var nearObs = null, nearFns = typeof WeakMap === "function" ? new WeakMap() : null;
+  function nearScreen(node, fn) {
+    if (!nearFns || !window.IntersectionObserver) return fn();
+    if (!nearObs) nearObs = new IntersectionObserver(function (es) { es.forEach(function (x) { if (!x.isIntersecting) return; nearObs.unobserve(x.target); var f = nearFns.get(x.target); nearFns.delete(x.target); if (f) f(); }); }, { rootMargin: "400px 400px" });
+    nearFns.set(node, fn); nearObs.observe(node);
+  }
+  // Home's cards are kept with the purchase they show (the same objects while the receipts are the same, homeFeedEntries):
+  // drawing Home again, or coming back to it, puts the very same cards back, pictures already loaded, instead of making
+  // and fetching them all again.
+  var nowKept = typeof WeakMap === "function" ? new WeakMap() : null;
+  function nowKeep(e, kind, make) {
+    if (!nowKept || !e || typeof e !== "object") return make();
+    var m = nowKept.get(e); if (!m) { m = {}; nowKept.set(e, m); }
+    if (!m[kind] || m[kind].isConnected) m[kind] = make();
+    return m[kind];
   }
   // A card: one tap (Enter or Space too), never twice for a double tap.
   function nowTap(node, fn) {
@@ -12789,8 +12818,9 @@
     if (node.tagName !== "BUTTON") { node.setAttribute("role", "button"); node.tabIndex = 0; node.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); node.onclick(); } }; }
     return node;
   }
-  function nowSquare(e) {
-    var st = nowStatus(e), what = nowWhat(e), price = e.price || "", pic = nowPic(e);
+  function nowSquare(e, i) { return nowKeep(e, "sq", function () { return nowSquareMake(e, i >= 3); }); }
+  function nowSquareMake(e, later) {
+    var st = nowStatus(e), what = nowWhat(e), price = e.price || "", pic = nowPic(e, later);
     if (st) pic.appendChild(el("span", { className: "hx-tag " + st.k, text: st.t }));
     return nowTap(el("button", { type: "button", className: "hx-sq", ariaLabel: [e.shop, what, price, st && st.t].filter(Boolean).join(". ") },
       [pic, el("span", { className: "hx-sq-s", text: e.shop }), what ? el("span", { className: "hx-sq-n", text: what }) : null, price ? el("span", { className: "hx-sq-p", text: price }) : null].filter(Boolean)), e.open);
@@ -12825,7 +12855,8 @@
   }
   // A card for something in motion: its square, the shop, what it is, where it has got to, the steps Relay has seen and
   // what comes next.
-  function nowLive(e) {
+  function nowLive(e) { return nowKeep(e, "live", function () { return nowLiveMake(e); }); }
+  function nowLiveMake(e) {
     var st = nowStatus(e), what = nowWhat(e, true), bar = null;
     if (st.bar) {
       bar = el("span", { className: "hx-bar", role: "img", ariaLabel: st.bar.filter(function (s) { return s.on; }).map(function (s) { return s.name; }).join(", ") });
@@ -12835,19 +12866,27 @@
       el("b", { text: e.shop }), what ? el("span", { className: "hx-live-n", text: what }) : null,
       el("span", { className: "hx-st " + st.k, text: st.t }), bar, st.next ? el("span", { className: "hx-next", text: st.next }) : null].filter(Boolean))]), e.open);
   }
-  // Up to four things in motion are cards; any more are one line that opens the rest.
-  var NOW_LIVE = 4;
-  function drawNow(feed, all, needs, first) {
+  // Up to three things in motion are cards (with a fourth the first screen was all In progress); any more are one line
+  // that opens the rest.
+  var NOW_LIVE = 3;
+  // A section's heading. With a place to go (Recent: all receipts; Price drops: everything watched) the heading is that
+  // tap itself: its name and a chevron, 44px tall.
+  function nowHead(box, text, go) {
+    box.appendChild(go ? el("h2", { className: "hx-h hx-hl" }, [el("button", { type: "button", className: "hx-hb", onclick: tapOnce(go) }, [el("span", { text: text }), accIc("chev", 18, "hx-hc")])])
+      : el("h2", { className: "hx-h", text: text }));
+  }
+  // go: where Home's headings and its last rows lead (links: the rows at the end, every other part of Relay a tap away).
+  function drawNow(feed, all, needs, first, go) {
     nowStyle();
+    go = go || {};
     var box = el("div", { className: "hx hx-now" }); feed.appendChild(box);
     if (first) box.appendChild(first);
-    var h = function (t) { box.appendChild(el("h2", { className: "hx-h", text: t })); };
     // Something that can't wait and isn't a purchase (an auction to pay for, an inbox to connect again) leads, a row each.
     needs.filter(function (x) { return x.top; }).forEach(function (x) { box.appendChild(nowNote(x)); });
     var rankOf = function (e) { var s = nowStatus(e); return s && s.rank !== undefined ? s.rank : 9; };
     var live = all.filter(function (e) { return rankOf(e) < 9; }).sort(function (a, b) { return rankOf(a) - rankOf(b) || (a.when && b.when && a.when !== b.when ? (a.when < b.when ? -1 : 1) : 0) || (a.at < b.at ? 1 : a.at > b.at ? -1 : 0); });
     if (live.length) {
-      h("In progress");
+      nowHead(box, "In progress");
       live.slice(0, NOW_LIVE).forEach(function (e) { box.appendChild(nowLive(e)); });
       var more = live.slice(NOW_LIVE);
       if (more.length) box.appendChild(nowNote({ icon: "swap", title: more.length + (more.length === 1 ? " more thing in progress" : " more things in progress"), sub: more.map(function (e) { return e.shop; }).filter(function (s, i, a) { return a.indexOf(s) === i; }).slice(0, 3).join(", ") },
@@ -12855,31 +12894,23 @@
     }
     var inLive = {}; live.forEach(function (e) { inLive[e.key] = 1; });
     var shelf = all.filter(function (e) { return !inLive[e.key]; }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).slice(0, 10);
-    if (shelf.length) { h("Recent"); box.appendChild(el("div", { className: "hx-shelf" }, shelf.map(nowSquare))); }
+    if (shelf.length) { nowHead(box, "Recent", go.receipts); box.appendChild(nowShelf(shelf.map(nowSquare))); }
     var drops = needs.filter(function (x) { return x.w; });
     // (Ten at most, as Recent: the rest are in Watching.)
-    if (drops.length) { h("Price drops"); box.appendChild(el("div", { className: "hx-shelf" }, drops.slice(0, 10).map(nowDropSquare))); }
-    var rest = needs.filter(function (x) { return !x.w && !x.top; });
-    if (rest.length) box.appendChild(nowStrip(rest, "Also for you"));
+    if (drops.length) { nowHead(box, "Price drops", go.watch); box.appendChild(nowShelf(drops.slice(0, 10).map(nowDropSquare))); }
+    // What needs the shopper that isn't a purchase (a payment with no receipt, the AI notice): a row each, after the
+    // purchases (25 Nov 2026 they sat behind one line, which hid a payment's own words: "H&M, £34.99 on 20 Nov").
+    needs.filter(function (x) { return !x.w && !x.top; }).forEach(function (x) { var r = nowNote(x); r.classList.add("hx-needs"); box.appendChild(r); });
     if (!all.length && !first) box.appendChild(el("p", { className: "h2-calm", text: "What you buy shows up here as Relay finds the receipts." }));
+    if (go.links && go.links.length) box.appendChild(el("nav", { className: "hx-links", ariaLabel: "More on Relay" }, go.links.map(function (l) {
+      return el("button", { type: "button", className: "hx-link" + (l.cls ? " " + l.cls : ""), onclick: tapOnce(l.open) }, [accIc(l.icon, 20, "hx-li"), el("span", { className: "hx-lt", text: l.title }), l.n ? el("span", { className: "hx-ln", text: l.n }) : null, accIc("chev", 16, "rl-arow-c")].filter(Boolean));
+    })));
   }
-  // Home's More chip: the rest of Relay, each a row that opens its own page.
-  function homeMore() {
-    open(function (sheet) {
-      sheet.setAttribute("aria-label", "More");
-      sheet.appendChild(el("h2", { text: "More" }));
-      var go = function (fn) { return tapOnce(function () { close(); fn(); }); };
-      sheet.appendChild(accGroup("", [
-        accRow("swap", "Swap & resell", "", go(function () { if (window.dcShow) window.dcShow("market"); })),
-        accRow("gavel", "Auctions", "", go(function () { if (window.dcShow) window.dcShow("auctions"); })),
-        accRow("bag", "Shops on Relay", "", go(function () { if (window.dcShow) window.dcShow("shops"); }))].concat(isReview() ? [] : [accRow("spark", "Wrapped", "", go(playThisYear))])));
-      sheet.appendChild(el("button", { type: "button", className: "rl-btn ghost", text: "Close", style: "margin-top:14px", onclick: close }));
-    });
-  }
-  function nowAll() {
-    nowStyle();
-    var b = nowNote({ icon: "doc", title: "All receipts", sub: "" }, function () { if (window.go) window.go("receipts"); });
-    b.classList.add("hx-all"); return b;
+  // A shelf to scroll sideways. Its pictures are asked for as it comes near the screen (the first three straight away), and
+  // a shelf below the first screen isn't laid out until it's scrolled to (content-visibility, its height kept).
+  function nowShelf(squares) {
+    var row = el("div", { className: "hx-shelf" }, squares);
+    return row;
   }
   function mountHome(host) {
     if (!host) return;
@@ -12892,13 +12923,11 @@
     var refresh = homeRefresh;
     var top = el("div"); host.appendChild(top);
     mountInstore(top, refresh, "suggest");
-    var chips = el("div", { className: "h2-chips", role: "group", ariaLabel: "What to show" });
     var feed = el("div", { className: "h2-feed" + (HOME_TINT ? " tint" : "") });
-    // The pinned band: Home's top row (drawn by the page) and the chips, kept at the top of the screen like the tab bar
+    // The pinned band: Home's top row (drawn by the page), kept at the top of the screen like the tab bar
     // is kept at the bottom. It is made once around the top row and reused when Home is drawn again.
     var topRow = document.querySelector("#view .h2-top"), band = topRow && topRow.parentNode && topRow.parentNode.classList.contains("h2-band") ? topRow.parentNode : null;
     if (topRow && !band) { band = el("div", { className: "h2-band" }); topRow.parentNode.insertBefore(band, topRow); band.appendChild(topRow); }
-    if (band) { Array.prototype.forEach.call(band.querySelectorAll(".h2-chips"), function (old) { old.remove(); }); band.appendChild(chips); } else host.appendChild(chips);
     host.appendChild(feed);
     // Bought in a shop: adding a purchase from its receipt (only once shops on Relay take card payments in person, or with
     // testing tools). It sat under the wallet before; it goes after the cards.
@@ -12919,12 +12948,29 @@
         el("button", { className: "rl-po-primary", text: "Connect your email", style: "max-width:280px", onclick: function () { if (window.go) window.go("receipts"); } }),
         el("button", { className: "rl-po-secondary", text: "Add a missing receipt", style: "max-width:280px", onclick: function () { open(function (sheet) { addReceiptView(sheet, function () { close(); refresh(); }); }); } })]);
     };
+    // Returns or Watching (an inner screen of Home), or back to For you where the page was left.
+    var pickView = function (v) {
+      if (state.pick === v) return;
+      if (state.pick === "you") memo.homeY = window.scrollY || 0;
+      state.pick = memo.homeChip = v; draw();
+      try { window.scrollTo(0, v === "you" ? memo.homeY || 0 : 0); } catch (e) {}
+    };
+    var goReceipts = function () { if (window.go) window.go("receipts"); };
+    // The rows at the end of Home: the rest of Relay, each one tap (they were Home's chips and its More sheet).
+    var homeLinks = function (sets, watched) {
+      var dc = function (v) { return function () { if (window.dcShow) window.dcShow(v); }; };
+      return [sets.back.length ? { icon: "ret", title: "Returns", n: String(sets.back.length), open: function () { pickView("back"); } } : null,
+        { icon: "heart", title: "Watching", n: watched.length ? String(watched.length) : "", open: function () { pickView("watch"); } },
+        { icon: "doc", title: "All receipts", cls: "hx-all", open: goReceipts },
+        { icon: "swap", title: "Swap & resell", open: dc("market") }, { icon: "gavel", title: "Auctions", open: dc("auctions") }, { icon: "bag", title: "Shops on Relay", open: dc("shops") },
+        isReview() ? null : { icon: "spark", title: "Wrapped", open: playThisYear }].filter(Boolean);
+    };
     // Drawn again only when something it shows has changed (the same answer arriving again draws nothing); force: always.
     var drawnKey = null;
     var draw = function (force) {
       if (!state.both || !document.body.contains(feed)) return;
       var watched = watches();
-      var key = [homeIds(state.both[0]), homeIds(state.both[1]), homeIds(memo.needReceipt), state.connected, state.mail.length, state.wins.length, state.pick, homeLook(), homeFocus(),
+      var key = [homeIds(state.both[0]), homeIds(state.both[1]), homeIds(memo.needReceipt), state.connected, state.mail.length, state.wins.length, state.pick, homeLook(), homeFocus(), isReview() ? 1 : 0,
         watched.map(function (w) { return w.sku + ":" + w.nowMinor + ":" + (w.image ? 1 : 0) + ":" + (w.store || "") + ":" + (w.dom || ""); }).join(","), state.watchWaiting ? 1 : 0, aiNoteDue ? 1 : 0].join("|");
       if (!force && key === drawnKey && feed.firstChild && !feed.querySelector(".rl-skel")) return;
       drawnKey = key;
@@ -12942,39 +12988,32 @@
       var sets = { you: all, back: all.filter(function (e) { return e.toReturn || e.returning || e.swaps; }), watch: watched };
       // "To return" runs soonest date first; the others keep the feed's order.
       sets.back.sort(function (a, b) { return a.when === b.when ? 0 : !a.when ? 1 : !b.when ? -1 : a.when < b.when ? -1 : 1; });
-      if (!sets[state.pick] || (state.pick !== "you" && state.pick !== "watch" && !sets[state.pick].length)) state.pick = "you";
-      chips.textContent = "";
-      [["you", "For you"], ["watch", "Watching"], ["back", "Returns"]].forEach(function (c) {
-        if (c[0] !== "you" && c[0] !== "watch" && !sets[c[0]].length) return;
-        var b = el("button", { type: "button", className: "h2-chip", onclick: function () { if (state.pick === c[0]) return; state.pick = memo.homeChip = c[0]; draw(); try { window.scrollTo(0, 0); } catch (e) {} } });
-        b.appendChild(el("span", { text: c[1] }));
-        b.setAttribute("aria-pressed", state.pick === c[0] ? "true" : "false");
-        chips.appendChild(b);
-      });
-      // The rest of Relay, a tap from Home (Connor, 17 Nov 2026): More opens a sheet with each, so the row of chips never runs
-      // off the side of the phone.
-      var moreChip = el("button", { type: "button", className: "h2-chip", ariaHaspopup: "dialog", onclick: tapOnce(homeMore) });
-      moreChip.appendChild(el("span", { text: "More" }));
-      chips.appendChild(moreChip);
-      chips.style.display = "";
+      if (!sets[state.pick] || (state.pick === "back" && !sets.back.length)) state.pick = memo.homeChip = "you";
+      // No row of chips (Connor, 29 Nov 2026: "I don't like this For you bit"). Home is For you; Returns and Watching are
+      // its own inner screens, a tap from their rows at the end of Home (and Watching from Price drops' heading), each
+      // with Back to Home. The rest of Relay (Swap & resell, Auctions, Shops on Relay, Wrapped) are rows there too.
+      var inner = state.pick !== "you";
+      if (band) band.classList.toggle("h2-band-off", inner);
       feed.textContent = "";
       var look = homeLook(); feed.classList.toggle("hl", look !== "cards" || state.pick === "watch");
+      if (inner) {
+        feed.appendChild(el("button", { type: "button", className: "rl-navback", "data-back": "", onclick: tapOnce(function () { pickView("you"); }) }, [accIc("back", 22, "ico-i"), el("span", { text: "Home" })]));
+        feed.appendChild(el("h1", { className: "title hx-title", text: state.pick === "watch" ? "Watching" : "Returns" }));
+      }
       // For you leads with what the chosen focus puts first (Settings, Home layout: Receipts first or Orders first).
       // (Receipts first, the default: In progress then shelves, drawNow; the big Cards layout keeps its own Needs you.)
-      if (state.pick === "you") { if (homeFocus() === "orders") drawOrders(all); else if (look === "cards") drawReceipts(all, watched); else drawNow(feed, all, nowNeeds(all, watched), isReview() ? reviewCard() : state.connected === false ? startCard() : null); }
+      if (state.pick === "you") {
+        if (homeFocus() === "orders") drawOrders(all); else if (look === "cards") drawReceipts(all, watched);
+        else drawNow(feed, all, nowNeeds(all, watched), isReview() ? reviewCard() : state.connected === false ? startCard() : null, { receipts: goReceipts, watch: function () { pickView("watch"); }, links: homeLinks(sets, watched) });
+      }
       if (state.pick === "watch") drawWatching(watched);
       else if (state.pick !== "you") {
-        // The other chips: that list, about twelve of it.
-        var list = sets[state.pick], shown = list.slice(0, 12);
-        if (look === "today") {
-          if (shown.length) feed.appendChild(el("div", { className: "hl-list" }, shown.map(todayRow)));
-        } else if (look === "wallet") {
-          if (shown.length) feed.appendChild(el("div", { className: "hl-grid" }, shown.map(walletSquare)));
-        } else shown.forEach(function (e) { feed.appendChild(feedCard(e)); });
-        if (!list.length && state.connected !== false && !isReview()) feed.appendChild(el("p", { className: "rl-calm-none h2-none", text: "What you buy shows up here as Relay finds the receipts." }));
+        // Returns: everything in it, as squares (the big Cards layout: its cards).
+        var list = sets[state.pick];
+        if (look === "cards") list.forEach(function (e) { feed.appendChild(feedCard(e)); });
+        else if (list.length) feed.appendChild(el("div", { className: "hl-grid" }, list.map(walletSquare)));
       }
-      if (state.pick !== "watch" && (state.both[1].length || state.both[0].length) && look !== "cards") feed.appendChild(nowAll());
-      else if (state.pick !== "watch" && (state.both[1].length || state.both[0].length)) feed.appendChild(feedCard({ small: true, icon: "doc", line: "All receipts", open: function () { if (window.go) window.go("receipts"); } }));
+      if (state.pick === "you" && (state.both[1].length || state.both[0].length) && (look === "cards" || homeFocus() === "orders")) feed.appendChild(feedCard({ small: true, icon: "doc", line: "All receipts", open: goReceipts }));
       firstScreen();
     };
     // Watching (Connor, 23 Nov 2026: "this page layout is awful. Boxes overlap options etc and it's very laggy"): one list,
@@ -13577,7 +13616,7 @@
     // (Its own copy: the Receipts page keeps memo.receipts in a different shape.)
     cachedGet("nextUp", "/relay/my/receipts").then(function (r) { if (r.ok && r.body) draw(r.body.receipts || []); }, function () {});
   }
-  window.RelayAccount = { shopBadge: function (name, domain, cat, px) { return ysLogo({ name: String(name || "?"), logo: String(domain || "").replace(/^www\./, ""), cat: cat || "other" }, px || 56); }, mountNextUp: mountNextUp, open: show, testingOn: testingOn, isReview: isReview, mountWallet: mountWallet, mountHome: mountHome, mountReturns: mountReturns, email: function () { var x = load(); return (x && x.email) || ""; }, mountConfirmed: mountConfirmed, mountAlerts: mountAlerts, enablePush: enablePush, syncWatch: syncWatch, syncStore: syncStore, alertStatus: alertStatus, tasteRows: function () { return cachedGet("taste", "/relay/my/style").then(function (r) { return r.ok ? (r.body.receipts || []) : []; }); }, mountWrapped: mountWrapped, mountMe: mountMe, drawing: { key: illKey, keys: function () { return Object.keys(ILL); }, draw: illustrate, html: drawingHtml,
+  window.RelayAccount = { shopBadge: function (name, domain, cat, px) { return ysLogo({ name: String(name || "?"), logo: String(domain || "").replace(/^www\./, ""), cat: cat || "other" }, px || 56); }, mountNextUp: mountNextUp, open: show, testingOn: testingOn, isReview: isReview, mountWallet: mountWallet, mountHome: mountHome, homeRoot: function () { memo.homeChip = "you"; memo.homeY = 0; }, mountReturns: mountReturns, email: function () { var x = load(); return (x && x.email) || ""; }, mountConfirmed: mountConfirmed, mountAlerts: mountAlerts, enablePush: enablePush, syncWatch: syncWatch, syncStore: syncStore, alertStatus: alertStatus, tasteRows: function () { return cachedGet("taste", "/relay/my/style").then(function (r) { return r.ok ? (r.body.receipts || []) : []; }); }, mountWrapped: mountWrapped, mountMe: mountMe, drawing: { key: illKey, keys: function () { return Object.keys(ILL); }, draw: illustrate, html: drawingHtml,
     of: function (name) { var k = illKey({ items: [{ name: name }], retailer: {}, category: "other" }); return { key: k, kind: ILL_KIND[k] || "other" }; } }, spendProfile: spendProfile, mountMarket: mountMarket, mountDemoMarket: mountDemoMarket, mountReceipts: mountReceipts, mountProfile: mountProfile, editProfile: editProfile, profile: function () { return profileNow(); }, onProfile: function (f) { profileWatchers.push(f); loadProfile(); }, open: function () { show(); }, signedIn: function () { var s = load(); return Boolean(s && s.token); }, receipts: function () { return api("/relay/my/receipts"); },
     // Wrapped's soundtrack, for listening to it outside the story (the preview and tests).
     storySong: storySong,
