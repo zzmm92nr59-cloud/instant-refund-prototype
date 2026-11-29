@@ -14,7 +14,7 @@
 // SHOTS=<folder> also saves a screenshot of each (deviceScaleFactor 1). AUDIT=1 lists every problem instead of stopping.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module"; import { createServer } from "node:http"; import { readFile, mkdir } from "node:fs/promises"; import { resolve, extname, join } from "node:path";
-import { skipInterests, homeReady, waitOutDoubleTap, tapPicture, openSettings } from "./relay-places.mjs";
+import { skipInterests, homeReady, waitOutDoubleTap, tapPicture, openSettings, homeLink } from "./relay-places.mjs";
 import * as W from "./fixtures/screens-world.mjs";
 const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 const types = { ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".html": "text/html", ".webmanifest": "application/manifest+json" };
@@ -158,7 +158,7 @@ const CHECK = (opts) => {
   if (document.documentElement.scrollWidth > W + 1) add("sideways scroll", document.documentElement.scrollWidth + "px wide");
   for (const el of layer.querySelectorAll("*")) {
     if (!inLayer(el) || !vis(el) || skel(el)) continue; const r = el.getBoundingClientRect();
-    if (r.right > W + 1 && !clipped(el, r) && !el.closest("[style*=overflow], .h2-chips") ) { let sc = false; for (let n = el.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") { sc = true; break; } } if (!sc) add("off the right edge", label(el)); }
+    if (r.right > W + 1 && !clipped(el, r) && !el.closest("[style*=overflow]") ) { let sc = false; for (let n = el.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") { sc = true; break; } } if (!sc) add("off the right edge", label(el)); }
   }
   return out;
 };
@@ -230,17 +230,24 @@ screen("welcome", "out", async (page, cfg) => { await page.locator("button:visib
 screen("new-home", "new", async (page, cfg) => { await homeReady(page); await settle(page, 800); await look(page, cfg, "new-home"); });
 screen("new-receipts", "new", async (page, cfg) => { await tabTo(page, "receipts"); await look(page, cfg, "new-receipts"); });
 screen("new-browse", "new", async (page, cfg) => { await tabTo(page, "discover"); await look(page, cfg, "new-browse"); });
-screen("new-watching", "new", async (page, cfg) => { await tabTo(page, "profile"); await homeReady(page); await page.locator("#view .h2-chip", { hasText: "Watching" }).click(); await look(page, cfg, "new-watching"); });
+screen("new-watching", "new", async (page, cfg) => { await tabTo(page, "profile"); await homeReady(page); await homeLink(page, "Watching").click(); await page.locator("#homePage h1.title").waitFor(); await look(page, cfg, "new-watching"); });
 screen("new-bank", "new", async (page, cfg) => { await tabTo(page, "profile"); await tapPicture(page); await page.locator("#mePage .rl-arow:visible", { hasText: "Bank and cards" }).first().click(); await settle(page, 700); await look(page, cfg, "new-bank"); });
 screen("new-bag", "new", async (page, cfg) => { await tabTo(page, "bag"); await page.locator("#bagPage .bg-empty").waitFor(); await look(page, cfg, "new-bag"); });
 screen("new-inboxes", "new", async (page, cfg) => { await tabTo(page, "profile"); await tapPicture(page); await page.locator("#mePage .rl-arow:visible", { hasText: "Inboxes" }).first().click(); await settle(page, 700); await look(page, cfg, "new-inboxes"); });
 
 // The full account.
-const CHIPS = ["For you", "Watching", "To return", "On the way", "Swaps and returns"];
-for (const c of CHIPS) screen("home-" + c.toLowerCase().replace(/\W+/g, "-"), "full", async (page, cfg) => {
-  await homeReady(page); const chip = page.locator("#view .h2-chip", { hasText: c }).first();
-  if (!(await chip.waitFor({ timeout: 15000 }).then(() => true, () => false))) { problems.push(cfg.name + " home chip missing: " + c); return; }
-  await unbig(page); await waitOutDoubleTap(page); await chip.click(); await settle(page, 900); await look(page, cfg, "home-" + c.toLowerCase().replace(/\W+/g, "-"));
+// (Home's chips from 25 Nov 2026 were For you, Watching, Returns and More. Since 29 Nov there are none: Home is For you,
+// Watching and Returns are its inner screens from the rows at its end, and the rest of Relay (More) are those rows.)
+const VIEWS = ["For you", "Watching", "Returns", "More"];
+for (const c of VIEWS) screen("home-" + c.toLowerCase().replace(/\W+/g, "-"), "full", async (page, cfg) => {
+  // (Back to For you first, as the Home tab does: the last look may have left Home on Watching or Returns.)
+  await homeReady(page); if (await page.locator("#homePage [data-back]").count()) { await waitOutDoubleTap(page); await page.evaluate(() => window.tabTap("profile")); await homeReady(page); }
+  await page.locator("#homePage .hx-links").waitFor({ timeout: 15000 }).catch(() => {});
+  const row = c === "Watching" || c === "Returns" ? homeLink(page, c) : c === "More" ? page.locator("#homePage .hx-links") : null;
+  if (row && !(await row.waitFor({ timeout: 15000 }).then(() => true, () => false))) { problems.push(cfg.name + " home row missing: " + c); return; }
+  await unbig(page); await waitOutDoubleTap(page);
+  if (c === "More") await row.evaluate(e => e.scrollIntoView({ block: "end" })); else if (row) { await row.click(); await page.locator("#homePage h1.title").waitFor(); }
+  await settle(page, 900); await look(page, cfg, "home-" + c.toLowerCase().replace(/\W+/g, "-"));
 });
 screen("ask", "full", async (page, cfg) => { await tabTo(page, "ask"); await look(page, cfg, "ask"); });
 // The Ask tab's box looking through receipts as it's typed in, and the whole of what the short line says.
@@ -274,7 +281,7 @@ for (const [n, t] of RECEIPT_PAGES) screen("receipt-" + n, "full", async (page, 
   await look(page, cfg, "receipt-" + n, { bar: false });
   // From Home (or Receipts' search when Home doesn't show it), its own page.
   await tabTo(page, "profile"); await homeReady(page);
-  const sq = page.locator("#homePage .hl-sq, #homePage .h2-item").filter({ hasText: new RegExp(t) }).first();
+  const sq = page.locator("#homePage .hl-sq, #homePage .h2-item, #homePage .hx-sq, #homePage .hx-live").filter({ hasText: new RegExp(t) }).first();
   if (await sq.count()) { await sq.scrollIntoViewIfNeeded(); await waitOutDoubleTap(page); await sq.click(); await sheet(page).waitFor(); await settle(page, 600); await look(page, cfg, "receipt-" + n + "-page");
     await page.evaluate(() => { const s = [...document.querySelectorAll(".rl-back .rl-sheet")].pop(); if (s) s.scrollTop = s.scrollHeight; }); await settle(page, 300); await look(page, cfg, "receipt-" + n + "-page-end"); }
 });
@@ -286,7 +293,7 @@ screen("add-receipt", "full", async (page, cfg) => {
 });
 // A receipt's own page from Home (the one that needs you), and what its buttons open.
 screen("home-receipt-page", "full", async (page, cfg) => {
-  await tabTo(page, "profile"); await homeReady(page); await page.locator("#view .h2-chip", { hasText: "For you" }).first().click(); await settle(page, 500);
+  await tabTo(page, "profile"); await homeReady(page); await settle(page, 500);
   const card = page.locator("#homePage .h2-feed button, #homePage .h2-feed [role=button]").filter({ hasText: "Ultralight" }).first();
   await waitOutDoubleTap(page); await card.click(); await sheet(page).waitFor(); await settle(page, 600); await look(page, cfg, "home-receipt-page");
   await page.evaluate(() => { const s = [...document.querySelectorAll(".rl-back .rl-sheet")].pop(); if (s) s.scrollTop = s.scrollHeight; }); await settle(page, 300); await look(page, cfg, "home-receipt-page-end");
@@ -310,7 +317,7 @@ for (const r of ["Inboxes", "Bank and cards"]) screen("profile-" + r.toLowerCase
 });
 screen("settings", "full", async (page, cfg) => { await tabTo(page, "profile"); await tapPicture(page); await openSettings(page); await settle(page, 600); await look(page, cfg, "settings"); });
 screen("watching-page", "full", async (page, cfg) => { await tabTo(page, "radar"); await settle(page, 900); await look(page, cfg, "watching-page"); });
-screen("watching-sheet", "full", async (page, cfg) => { await tabTo(page, "profile"); await homeReady(page); await page.locator("#view .h2-chip", { hasText: "Watching" }).click(); await page.locator("#homePage .wl-card").first().waitFor(); await waitOutDoubleTap(page); await page.locator("#homePage .wl-card").first().click(); await sheet(page).waitFor(); await look(page, cfg, "watching-sheet"); });
+screen("watching-sheet", "full", async (page, cfg) => { await tabTo(page, "profile"); await homeReady(page); await homeLink(page, "Watching").click(); await page.locator("#homePage .wl-card").first().waitFor(); await waitOutDoubleTap(page); await page.locator("#homePage .wl-card").first().click(); await sheet(page).waitFor(); await look(page, cfg, "watching-sheet"); });
 screen("wrapped", "full", async (page, cfg) => { await tabTo(page, "wrapped"); await settle(page, 1200); await look(page, cfg, "wrapped", { bar: false }); });
 screen("health", "full", async (page, cfg) => {
   await tabTo(page, "profile"); await tapPicture(page); await openSettings(page);

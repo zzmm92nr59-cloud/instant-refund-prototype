@@ -60,7 +60,7 @@ await ctx.route("https://**/*", async route => {
 });
 const page = await ctx.newPage(); const errors = []; page.on("pageerror", e => errors.push(String(e)));
 await page.goto(origin + "/index.html"); await homeReady(page);
-await page.locator("#view .h2-chip", { hasText: "Watching" }).click();
+await page.locator("#homePage .hx-link", { hasText: "Watching" }).click();
 const cards = page.locator("#homePage .wl-card");
 await page.waitForFunction(n => document.querySelectorAll("#homePage .wl-card").length === n, products.length, { timeout: 15000 });
 await page.waitForFunction(() => [...document.querySelectorAll("#homePage .wl-pic img")].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 15000 });

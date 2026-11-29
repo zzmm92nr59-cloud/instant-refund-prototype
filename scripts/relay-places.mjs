@@ -25,7 +25,16 @@ export async function homeShows(page, initial, opts) {
 // Wallet and Today have their own checks in test-home-look-ui.mjs.
 export async function bigCards(ctx) { await ctx.addInitScript(() => { try { localStorage.setItem("relay-home-look", "cards"); } catch (e) {} }); }
 // A card on Home, by any text on it. Tapping it opens what the old wallet card showed (its page, a sheet).
-export const homeCard = (page, text) => page.locator("#homePage .h2-feed > .h2-item", { hasText: text });
+// (For you's cards since 25 Nov 2026: In progress cards, shelf squares and its rows, such as All receipts.)
+// (No chips since 29 Nov 2026: All receipts is one of the rows at the end of Home, .hx-link.)
+export const homeCard = (page, text) => page.locator("#homePage .h2-feed > .h2-item, #homePage .hx-live, #homePage .hx-sq, #homePage .hx > .hx-note, #homePage .h2-feed > .hx-note, #homePage .hx-link", { hasText: text });
+// One of the rows at the end of Home (Returns, Watching, All receipts, Swap & resell, Auctions, Shops on Relay, Wrapped:
+// Home's chips and its More sheet until 29 Nov 2026). Returns and Watching open as Home's inner screens.
+export const homeLink = (page, name) => page.locator("#homePage .hx-link", { hasText: name }).first();
+export async function openHomeView(page, name) {
+  await homeLink(page, name).click();
+  if (name === "Returns" || name === "Watching") await page.locator("#homePage h1.title", { hasText: name }).waitFor();
+}
 export async function openHomeCard(page, text) {
   await homeCard(page, text).first().click();
   await page.locator(".rl-back .rl-sheet").last().waitFor();

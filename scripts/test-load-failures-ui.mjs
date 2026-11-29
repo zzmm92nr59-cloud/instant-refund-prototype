@@ -198,7 +198,7 @@ const WATCHED = { "shopify-v-1": { name: "Court Classic Trainers", variant: "One
   assert.doesNotMatch(await page.locator("#view").innerText(), /Nothing watched yet/);
   // Home's Watching: there, and nothing about it having gone from the shop's website.
   await page.evaluate(() => window.go("profile")); await homeShows(page, "J");
-  await page.locator("#view .h2-chip", { hasText: "Watching" }).click();
+  await page.locator("#homePage .hx-link", { hasText: "Watching" }).click();
   await page.locator("#homePage .wl-card", { hasText: "Court Classic Trainers" }).waitFor();
   await page.waitForTimeout(500);
   assert.doesNotMatch(await page.locator("#homePage").innerText(), /isn't on its shop's website|aren't on their shops' websites/, "a failed load never says a watched thing has gone");
