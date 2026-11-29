@@ -16,6 +16,7 @@
 import { decodePhoto, RECEIPT_PHOTOS_SQL } from "./photos.js";
 import { receiptsToAdd, refundCredits, namesShop } from "./bank.js";
 import { recordReceiptShops } from "./shop-directory.js";
+import { readReceiptPdf, onlyInPdf, attachedPdfTexts } from "./pdf-receipts.js";
 import { withReadLimit, mailText, emailForReading, parseReceiptEmail, parseReturnEmail, parseReturnUpdateEmail, parseReturnParcelEmail, parseDeliveryEmail, parseDispatchEmail, parseCancellationEmail, parseOrderAdjustmentEmail, parseOrderAcceptedEmail, trackingLink, extractProductImageUrls, photoShowsItem } from "./receipt-parser.js";
 import { ensureOnce, runAll } from "./once.js";
 import { buildWrapped } from "./wrapped.js";
@@ -212,7 +213,10 @@ async function gmailGet(fetchImpl, url, headers) {
 // DATE", "ORDER NUMBER") is never an item's name; HTML that never closes its tags is read in time in proportion to it; a
 // cancellation request is not a cancellation; a support reply's refund counts only when made; how long a refund takes is
 // never a return window or deadline.
-export const PARSER_VERSION = 64;
+// 65 (29 Nov 2026): a receipt only in its attached PDF ("Please find attached the receipts from your recent purchase", an
+// in-store e-receipt) is read from the PDF's text with the same rules (pdf-receipts.js, pdf-text.js), marked readFrom
+// "pdf_attachment"; a PDF that is only a picture or can't be read says so (pdfUnread).
+export const PARSER_VERSION = 65;
 // Which full read of every mailbox is due: version 33 of the reader was full read 14, and each reader version since is one
 // more, so a better reader always reaches old receipts too, without anyone having to remember to raise this.
 export const READER_FULL_REV = 14 + Math.max(0, PARSER_VERSION - 33);
@@ -1183,7 +1187,15 @@ function classifyNow(rawText, ref, lenient = false) {
   const par = upd.ok ? { ok: false } : parseReturnParcelEmail(rawText);
   const ret = upd.ok || par.ok ? { ok: false } : parseReturnEmail(rawText);
   const del = upd.ok || par.ok || ret.ok ? { ok: false } : parseDeliveryEmail(rawText);
-  const receipt = upd.ok || par.ok || ret.ok || del.ok ? { ok: false } : parseReceiptEmail(rawText, { lenient });
+  let receipt = upd.ok || par.ok || ret.ok || del.ok ? { ok: false } : parseReceiptEmail(rawText, { lenient });
+  // A receipt that is only in its attached PDF (pdf-receipts.js): the PDF's text is read by the same rules, and only then.
+  // Read, it is the receipt (readFrom "pdf_attachment"); not, the receipt stays as the email says, with why (pdfUnread).
+  let pdfUnread = null;
+  if (onlyInPdf(receipt)) {
+    const pdf = readReceiptPdf(rawText, { lenient });
+    if (pdf.receipt) receipt = pdf.receipt;
+    else pdfUnread = pdf.why;
+  }
   // Whether a return or parcel email checked out for its own sender, as the receiving mail service wrote down (mail-auth.js;
   // security review M4). One that fails is never a carrier's or shop's word on a return (return-tracking.js).
   const check = upd.ok || par.ok || del.ok ? senderCheckOf(rawText) : null;
@@ -1248,8 +1260,12 @@ function classifyNow(rawText, ref, lenient = false) {
       ...(receipt.progressEmail ? { progressEmail: true } : {}),
       // (A receipt sent again with a tip added: it replaces the first one for the same purchase. Round 16.)
       ...(receipt.updatedReceipt ? { updatedReceipt: true } : {}), ...(receipt.collection ? { collection: receipt.collection } : {}),
-      // The receipt is only in the email's attachment ("pdf" or "image"): the app says so and nothing is read from it.
+      // The receipt is only in the email's attachment ("pdf" or "image"): the app says so. A PDF is read when it can be
+      // (above); a picture never is.
       ...(receipt.detailsInAttachment ? { detailsInAttachment: receipt.detailsInAttachment } : {}),
+      // (Read from the receipt's PDF, or why the PDF couldn't be read: "no_text" for a picture, "not_read" for text the rules
+      // couldn't read, which the AI second reader may read with details hidden. 29 Nov 2026.)
+      ...(receipt.readFrom ? { readFrom: receipt.readFrom } : {}), ...(pdfUnread ? { pdfUnread } : {}),
       // (The company behind the shop, as a picture at its foot names it: only for finding a refund it sends. Round 62.)
       ...(Array.isArray(receipt.otherNames) && receipt.otherNames.length ? { otherNames: receipt.otherNames.slice(0, 4) } : {}),
       needsShopperConfirmation: receipt.needsShopperConfirmation, method: receipt.method, returns: receipt.returns, shipment: receipt.shipment || null,
@@ -1886,17 +1902,24 @@ async function tellScanDone(env, shopperId, found, o) {
 // One receipt's email, read again from its inbox, with the shopper's personal details hidden (shared-emails.js), their own
 // names too (from their profile, and the part before the @ of their addresses). For "Send this email to Relay" and the AI
 // second reader. Returns { copy } or { status, error }.
-export async function hiddenCopyOf(env, shopper, d, fetchImpl) {
+// o.withPdf (the AI second reader only): a receipt whose details are in its attached PDF (read from it, or with text the rules
+// couldn't read) has the PDF's text added after the email's, hidden the same way. Never the PDF itself, and never for
+// "Send this email to Relay", whose copy is the email's own text only.
+export async function hiddenCopyOf(env, shopper, d, fetchImpl, o = {}) {
   const got = await readReceiptEmail(env, shopper.id, d, fetchImpl);
   if (!got.raw) return got;
-  return hiddenCopyFromRaw(env, shopper, got.raw);
+  let attachedText = "";
+  if (o.withPdf && d && (d.readFrom === "pdf_attachment" || d.pdfUnread === "not_read")) {
+    try { attachedText = (attachedPdfTexts(got.raw).find((t) => t.text) || {}).text || ""; } catch { attachedText = ""; }
+  }
+  return hiddenCopyFromRaw(env, shopper, got.raw, { attachedText });
 }
-async function hiddenCopyFromRaw(env, shopper, raw) {
+async function hiddenCopyFromRaw(env, shopper, raw, o = {}) {
   const got = { raw };
   const db = env.RELAY_DB;
   const prof = await db.prepare("SELECT name FROM shopper_profiles WHERE shopper_id = ?").bind(shopper.id).first().catch(() => null);
   const boxes = (await db.prepare("SELECT google_email AS e FROM gmail_connections WHERE shopper_id = ? OR shopper_id LIKE ?").bind(shopper.id, shopper.id + "~%").all()).results || [];
-  return { copy: sharedCopy(got.raw, namesToHide(prof && prof.name, [shopper.email, ...boxes.map((x) => x.e)])) };
+  return { copy: sharedCopy(got.raw, namesToHide(prof && prof.name, [shopper.email, ...boxes.map((x) => x.e)]), { attachedText: o.attachedText || "" }) };
 }
 // One email, read again from the inbox it came from, as it was sent. Nothing is stored here.
 async function readReceiptEmail(env, shopperId, d, fetchImpl) {
@@ -2089,7 +2112,7 @@ export function laterCopies(g) {
 }
 // The shop's own word on what was finally paid (a supermarket's delivery-day email, "Payment received: £99.40") is the
 // order's total. When it isn't what the order's items came to (the order was changed, or weighed items cost more), the
-// card says some items may be missing: the full receipt is the shop's attachment, which Relay doesn't read. Round 10.
+// card says some items may be missing: the full receipt is the shop's attachment, when Relay couldn't read it (pdf-receipts.js). Round 10.
 function paidIs(c, o) {
   if (c.totalPence != null && c.totalPence !== o.totalPence) c.estimatedTotalPence = c.totalPence;
   c.totalPence = o.totalPence; c.currency = o.currency || c.currency; c.paidFrom = "shop";
@@ -2486,7 +2509,7 @@ function mergeOrderEmailsAll(orders, opts = {}) {
       }
       // The shop's own word on what was finally paid (a supermarket's delivery-day email, "Payment received: £99.40") is the
       // order's total. When it isn't what the order's items came to (the order was changed, or weighed items cost more), the
-      // card says some items may be missing: the full receipt is the shop's attachment, which Relay doesn't read. Round 10.
+      // card says some items may be missing: the full receipt is the shop's attachment, when Relay couldn't read it (pdf-receipts.js). Round 10.
       if (o.orderUpdate === "paid" && o.totalPence != null && c.orderUpdate !== "paid") paidIs(c, o);
       if (o.shipment && o.shipment.trackingNumber && !(c.shipment && c.shipment.trackingNumber)) c.shipment = o.shipment;
       if (o.returns) {
@@ -3910,16 +3933,24 @@ export async function handleGmailRoute(request, env, url, cors, shopper, opts) {
     const reply = (next, via) => json({ ok: true, complete: right(next.itemsCheck), via, items: next.items || [], itemsCheck: next.itemsCheck || null,
       totalPence: next.totalPence == null ? null : next.totalPence, itemCount: next.itemCount || null }, 200, cors);
     // 1. The rules, with every reading tried on both parts of the email.
-    const r = parseReceiptEmail(got.raw, { lenient: true, wide: true });
+    // (A receipt only in its attached PDF: the PDF's text, read the same way, pdf-receipts.js.)
+    let r = parseReceiptEmail(got.raw, { lenient: true, wide: true }), pdf = null;
+    // (Also when the receipt as kept says its details are in its PDF: read with every reading tried, the email's few words
+    // alone may not be taken for a receipt.)
+    if (onlyInPdf(r) || (d.detailsInAttachment === "pdf" && !(r.ok && (r.items || []).length))) {
+      pdf = readReceiptPdf(got.raw, { lenient: true, wide: true });
+      if (pdf.receipt) r = pdf.receipt;
+    }
     if (r.ok && right(r.itemsCheck)) {
-      const next = await save({ items: r.items, itemsCheck: r.itemsCheck, ...(d.totalPence == null && r.totalPence != null ? { totalPence: r.totalPence, currency: r.currency } : {}), ...(r.itemCount ? { itemCount: r.itemCount } : {}), itemsFrom: "rules" });
+      const next = await save({ items: r.items, itemsCheck: r.itemsCheck, ...(d.totalPence == null && r.totalPence != null ? { totalPence: r.totalPence, currency: r.currency } : {}), ...(r.itemCount ? { itemCount: r.itemCount } : {}), itemsFrom: "rules",
+        ...(r.readFrom ? { readFrom: r.readFrom, detailsInAttachment: undefined, pdfUnread: undefined } : {}) });
       await log(false, "rules");
       return reply(next, "rules");
     }
-    // 2. Claude, on the order section only, with personal details hidden. (Not for a receipt whose items are only in its
-    // attachment: the email has no item list to read, and nothing is read from the attachment.)
-    if (!(r.ok && r.detailsInAttachment) && aiAvailable(env) && used.mineAi < REREAD_AI_PER_DAY && used.allAi < REREAD_AI_ALL_DAY) {
-      const copy = await hiddenCopyFromRaw(env, shopper, got.raw);
+    // 2. Claude, on the order section only, with personal details hidden. (Not for a receipt whose items are only in an
+    // attachment Relay couldn't read: the email has no item list to read. One with text in its PDF has it read, hidden the same way.)
+    if (!(r.ok && r.detailsInAttachment && !(pdf && pdf.text)) && aiAvailable(env) && used.mineAi < REREAD_AI_PER_DAY && used.allAi < REREAD_AI_ALL_DAY) {
+      const copy = await hiddenCopyFromRaw(env, shopper, got.raw, { attachedText: (pdf && pdf.text) || "" });
       const section = orderSection(copy.copy && copy.copy.text);
       const total = d.totalPence ?? (r.ok ? r.totalPence : null);
       const ans = section ? await askForItems(env, section, opts.fetchImpl, { shopperId: shopper.id, now }) : { error: "unreadable" };

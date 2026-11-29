@@ -4213,9 +4213,13 @@
     }
     // (Round 9: the money adds up but a name looks like a note, a size or a code, worker/item-names.js. Never an accusation.)
     var namesOnly = !none && x.itemsCheck.complete !== false && x.itemsCheck.namesOk === false;
-    box.appendChild(el("b", { className: "rl-ret-h", text: inFile ? "The items on this receipt are in its attachment" : none ? "Relay couldn't read the items on this receipt" : namesOnly ? "Some item names on this receipt may not be right" : "Relay may have missed some items on this receipt" }));
+    // (29 Nov 2026: Relay reads a receipt's PDF now, worker/pdf-receipts.js. One it couldn't read, a picture of the receipt
+    // or a PDF in a form it doesn't read, says so plainly: pdfUnread.)
+    var pdfUnread = inFile === "pdf" && Boolean(x.pdfUnread);
+    box.appendChild(el("b", { className: "rl-ret-h", text: pdfUnread ? "The receipt is a PDF Relay couldn't read" : inFile ? "The items on this receipt are in its attachment" : none ? "Relay couldn't read the items on this receipt" : namesOnly ? "Some item names on this receipt may not be right" : "Relay may have missed some items on this receipt" }));
     var short = x.itemsCheck.missingPence;
-    if (inFile) box.appendChild(el("span", { className: "rl-ret-why", text: (inFile === "image" ? "The shop sent the receipt as a picture" : "The shop sent the receipt as a PDF") + ". Open the email to see what you bought, or add the items yourself." }));
+    if (pdfUnread) box.appendChild(el("span", { className: "rl-ret-why", text: "Open the email to see what you bought, or add the items yourself." }));
+    else if (inFile) box.appendChild(el("span", { className: "rl-ret-why", text: (inFile === "image" ? "The shop sent the receipt as a picture" : "The shop sent the receipt as a PDF") + ". Open the email to see what you bought, or add the items yourself." }));
     else if (x.itemsCheck.unsure) box.appendChild(el("span", { className: "rl-ret-why", text: "Your photo was hard to read, so Relay didn't guess what's on it. Add the items yourself if you like." }));
     else if (namesOnly) box.appendChild(el("span", { className: "rl-ret-why", text: "The prices add up, but a name may be a note or a size from the email. Check them against the email, or Relay can read it again." }));
     else if (x.itemsCheck.namesDoubtful) box.appendChild(el("span", { className: "rl-ret-why", text: "Copying the email can mix up its lines, so check the items below are right, or fix them yourself." }));

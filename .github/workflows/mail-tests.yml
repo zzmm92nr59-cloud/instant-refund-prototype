@@ -14,6 +14,8 @@ on:
       - 'scripts/test-wrapped-better.mjs'
       - 'scripts/test-wrapped-journeys.mjs'
       - 'scripts/test-flights.mjs'
+      - 'scripts/test-pdf-receipts.mjs'
+      - 'scripts/fixtures/pdf-writer.mjs'
       - 'scripts/fixtures/flight-emails.mjs'
       - 'scripts/fixtures/receipt-emails/**'
       - 'scripts/fixtures/receipt-coverage/**'
@@ -97,6 +99,7 @@ jobs:
           node scripts/test-item-names.mjs
           node scripts/test-inbox-simulation.mjs
           node scripts/test-receipt-reread.mjs
+          node scripts/test-pdf-receipts.mjs
           node scripts/test-receipt-reader.mjs
           node scripts/test-receipt-category.mjs
           node scripts/test-wrapped.mjs
