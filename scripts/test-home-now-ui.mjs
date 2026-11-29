@@ -202,9 +202,10 @@ await page.waitForTimeout(450);
 await page.locator("#homePage .hx-hb", { hasText: "Recent" }).click(); await page.locator("#receiptsPage").waitFor();
 await page.waitForTimeout(450); await page.evaluate(() => window.tabTap("profile")); await homeReady(page); await page.locator("#homePage .hx-h").first().waitFor(); await page.waitForTimeout(600);
 // The tab bar never covers the last row.
-await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
+// (Coming back from Receipts, the app puts Home back where it was a moment later: scrolled to the end once that's done.)
+for (let i = 0; i < 5; i++) { await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400); if (await page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 1)) break; }
 const gap = await page.evaluate(() => { const last = [...document.querySelectorAll("#homePage .hx-link")].pop().getBoundingClientRect(), bar = document.querySelector("#foot").getBoundingClientRect(); return Math.round(bar.top - last.bottom); });
-assert.ok(gap >= 8, "the last row clears the tab bar: " + gap);
+assert.ok(gap >= 8, "the last row clears the tab bar: " + gap + " " + JSON.stringify(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight, innerHeight, document.body.style.overflow, getComputedStyle(document.documentElement).overflow])));
 await page.evaluate(() => window.scrollTo(0, 0));
 await shot("home");
 console.log("ok - no chips: rows at the end for the rest of Relay, whole with bigger text; Returns and Watching are inner screens with Back; headings open their lists; the tab bar clears the last row");
