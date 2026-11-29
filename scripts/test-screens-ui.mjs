@@ -240,7 +240,9 @@ screen("new-inboxes", "new", async (page, cfg) => { await tabTo(page, "profile")
 // Watching and Returns are its inner screens from the rows at its end, and the rest of Relay (More) are those rows.)
 const VIEWS = ["For you", "Watching", "Returns", "More"];
 for (const c of VIEWS) screen("home-" + c.toLowerCase().replace(/\W+/g, "-"), "full", async (page, cfg) => {
-  await homeReady(page); await page.locator("#homePage .hx-links").waitFor({ timeout: 15000 }).catch(() => {});
+  // (Back to For you first, as the Home tab does: the last look may have left Home on Watching or Returns.)
+  await homeReady(page); if (await page.locator("#homePage [data-back]").count()) { await waitOutDoubleTap(page); await page.evaluate(() => window.tabTap("profile")); await homeReady(page); }
+  await page.locator("#homePage .hx-links").waitFor({ timeout: 15000 }).catch(() => {});
   const row = c === "Watching" || c === "Returns" ? homeLink(page, c) : c === "More" ? page.locator("#homePage .hx-links") : null;
   if (row && !(await row.waitFor({ timeout: 15000 }).then(() => true, () => false))) { problems.push(cfg.name + " home row missing: " + c); return; }
   await unbig(page); await waitOutDoubleTap(page);

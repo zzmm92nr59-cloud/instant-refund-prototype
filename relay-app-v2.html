@@ -611,13 +611,13 @@ function relayBadge(){const due=Number(window.__relayDue)||0,pay=Number(window._
  if(!t){t=document.createElement("span");t.className="tab-badge";t.setAttribute("aria-hidden","true");(b.querySelector(".ico,.nico")||b).appendChild(t)}
  t.textContent=n>9?"9+":String(n);b.setAttribute("aria-label",b.dataset.name+", "+said)}}
 window.relayBadge=relayBadge;
-function go(p){if(p==="wallet"&&!demo&&!testing)p="profile";if(p==="profile"&&page!=="profile"&&window.RelayAccount&&RelayAccount.homeRoot)RelayAccount.homeRoot();if(!isTab(p)&&p!=="me"&&p!==page)NAV_FROM[p]=isTab(page)?page:(NAV_FROM[page]||NAV_HOME[page]);if(p==="me"&&page!=="me")meFrom=isTab(page)?page:(NAV_HOME[page]||"profile");if(p==="discover"&&!demo){if(!dcWant)dcFrom=null;dcMode=dcWant||(dcSigned()?"home":"shops");dcWant=null}if(p==="discover"&&page==="exchange"){exchangeContext=true;storeFilter=selected.merchant==="NORTH & CO."?"North & Co.":selected.merchant;}else if(p!=="discover"){exchangeContext=false;storeFilter="all";}else if(!exchangeContext){storeFilter="all";}if(onTabRoot())TAB_SCROLL[page]=window.scrollY;page=p;retailer=false;render();scrollBack(isTab(p)?TAB_SCROLL[p]||0:0)}
+function go(p){if(p==="wallet"&&!demo&&!testing)p="profile";if(p==="profile"&&window.RelayAccount&&RelayAccount.homeRoot)RelayAccount.homeRoot();if(!isTab(p)&&p!=="me"&&p!==page)NAV_FROM[p]=isTab(page)?page:(NAV_FROM[page]||NAV_HOME[page]);if(p==="me"&&page!=="me")meFrom=isTab(page)?page:(NAV_HOME[page]||"profile");if(p==="discover"&&!demo){if(!dcWant)dcFrom=null;dcMode=dcWant||(dcSigned()?"home":"shops");dcWant=null}if(p==="discover"&&page==="exchange"){exchangeContext=true;storeFilter=selected.merchant==="NORTH & CO."?"North & Co.":selected.merchant;}else if(p!=="discover"){exchangeContext=false;storeFilter="all";}else if(!exchangeContext){storeFilter="all";}if(onTabRoot())TAB_SCROLL[page]=window.scrollY;page=p;retailer=false;render();scrollBack(isTab(p)?TAB_SCROLL[p]||0:0)}
 // Each tab remembers how far down it was scrolled, so switching tabs and coming back lands where you were. Tapping the tab
 // you're already on goes to its top; from one of its inner screens it goes back to the tab itself.
 const TAB_SCROLL={};
 function isTab(p){return navItems().some(([k])=>k===p)}
 function onTabRoot(){return !retailer&&isTab(page)&&!(typeof document.querySelector==="function"&&document.querySelector("#view [data-back]"))}
-function tabTap(k){if(k==="profile"&&window.RelayAccount&&RelayAccount.homeRoot&&document.querySelector("#homePage [data-back]"))RelayAccount.homeRoot();if(k===page&&onTabRoot()){scrollJob++;if(window.scrollY>0)window.scrollTo({top:0,behavior:calmMotion()?"auto":"smooth"});return}go(k)}
+function tabTap(k){if(k===page&&onTabRoot()){scrollJob++;if(window.scrollY>0)window.scrollTo({top:0,behavior:calmMotion()?"auto":"smooth"});return}go(k)}
 function calmMotion(){return !!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)}
 // Lands on y and stays there while the screen fills in (receipts, pictures and prices arrive a moment later and redraw
 // it), unless the person scrolls first.
