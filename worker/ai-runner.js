@@ -124,7 +124,8 @@ export async function runAiReads(env, now = Date.now(), fetchImpl = fetch) {
     // This shopper's daily spending limit: their inbox isn't asked for the email either.
     if (await overLimit(env, { feature: "reader", shopperId: row.shopper, reserve: oneCall, now })) { overToday.add(row.shopper); continue; }
     let d; try { d = JSON.parse(row.details); } catch { continue; }
-    const got = await hiddenCopyOf(env, { id: row.shopper, email: row.email }, d, fetchImpl);
+    // (withPdf: a receipt in its attached PDF has the PDF's text read too, with the same details hidden. pdf-receipts.js.)
+    const got = await hiddenCopyOf(env, { id: row.shopper, email: row.email }, d, fetchImpl, { withPdf: true });
     if (!got.copy) {
       // An email that's gone is remembered, so it isn't asked for again; anything else is tried another time.
       if (got.error === "email_not_found") await save(env, row, d, null, "email_not_found", now);

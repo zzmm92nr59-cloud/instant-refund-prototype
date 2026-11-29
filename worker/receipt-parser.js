@@ -223,6 +223,48 @@ export function mimeParts(raw) {
   walkShownParts(top.headers, top.body, out, 0);
   return out;
 }
+// The PDFs attached to an email (29 Nov 2026, pdf-receipts.js): at most `most` of them, each as its bytes (a binary string,
+// one character per byte), or { tooBig } when it is over maxBytes (then it isn't decoded at all). Only parts that say they
+// are a PDF (application/pdf, or a file whose name ends ".pdf") sent as base64, as shops send them. Nothing else is decoded.
+export function attachedPdfs(raw, { most = 3, maxBytes = 2_000_000 } = {}) {
+  const out = [];
+  const top = splitMessage(String(raw || "").slice(0, MAX_RAW));
+  const walk = (headers, body, depth) => {
+    if (depth > 8 || out.length >= most) return;
+    const type = headers["content-type"] || "text/plain";
+    const boundary = type.match(/boundary="?([^";]+)"?/i);
+    if (/multipart\//i.test(type) && boundary) {
+      for (const chunk of body.split("--" + boundary[1]).slice(1)) {
+        if (chunk.startsWith("--") || out.length >= most) break;
+        const part = splitMessage(chunk.replace(/^\r?\n/, ""));
+        walk(part.headers, part.body, depth + 1);
+      }
+      return;
+    }
+    const disposition = headers["content-disposition"] || "";
+    const name = String((/\bfilename\*?="?([^";\r\n]{1,120})"?/i.exec(disposition) || /\bname\*?="?([^";\r\n]{1,120})"?/i.exec(type) || [])[1] || "");
+    const pdf = /^\s*application\/pdf\b/i.test(type) || (/^\s*application\/(?:octet-stream|x-pdf)\b/i.test(type) && /\.pdf$/i.test(name));
+    if (!pdf || !/base64/i.test(headers["content-transfer-encoding"] || "")) return;
+    // (Whatever comes after the part's base64, an email cut short mid-part, is left off.)
+    let b64 = body.replace(/[\r\n\t ]+/g, "");
+    const bad = b64.search(/[^A-Za-z0-9+/=]/);
+    if (bad !== -1) b64 = b64.slice(0, bad);
+    if (Math.floor(b64.length * 3 / 4) > maxBytes + 2) { out.push({ name, tooBig: true }); return; }
+    b64 = b64.replace(/=+$/, "");
+    b64 = b64.slice(0, b64.length - (b64.length % 4 === 1 ? 1 : 0));
+    try { out.push({ name, bytes: atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)) }); } catch { out.push({ name, bytes: "" }); }
+  };
+  walk(top.headers, top.body, 0);
+  return out;
+}
+// The email's raw header lines (folded lines kept with theirs), for writing an email of a PDF's text with the same headers.
+export function rawHeaderLines(raw) {
+  const s = String(raw || "");
+  const m = s.match(/\r?\n\r?\n/);
+  return m ? s.slice(0, m.index).split(/\r?\n/) : [];
+}
+// The email's own time limit (withReadLimit), for work done inside it elsewhere (pdf-text.js).
+export function readInTime() { inTime(); }
 function walkShownParts(headers, body, out, depth) {
   if (depth > 8) return;
   const type = headers["content-type"] || "text/plain";

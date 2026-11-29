@@ -241,14 +241,17 @@ export function readSummary(d) {
 }
 
 // The copy of one email as it's shown to the shopper first and then kept: subject, sender, text, with details hidden.
-export function sharedCopy(rawEmail, names = []) {
+// attachedText (the AI second reader only, gmail.js hiddenCopyOf): the text of the receipt's attached PDF, added after the
+// email's and hidden the same way. "Send this email to Relay" never passes it.
+export function sharedCopy(rawEmail, names = [], { attachedText = "" } = {}) {
   const e = emailForReading(rawEmail);
   const sender = String(e.from || "");
   const address = (/<?([^<>\s"']+@([^<>\s"']+))>?\s*$/.exec(sender) || [])[2] || "";
   const forwarded = PERSONAL_MAIL.test(address.toLowerCase());
   const hide = (s) => hideDetails(s, names);
   // One version of the text: the fuller of the email's two (HTML turned into text, or its plain part), as the reader prefers.
-  const whole = e.fromHtml.replace(/\s+/g, " ").length >= e.plain.replace(/\s+/g, " ").length ? e.fromHtml : e.plain;
+  const own = e.fromHtml.replace(/\s+/g, " ").length >= e.plain.replace(/\s+/g, " ").length ? e.fromHtml : e.plain;
+  const whole = attachedText ? own + "\n\nThe receipt attached as a PDF:\n" + String(attachedText) : own;
   const subject = hide(String(e.subject).slice(0, 300)), main = hide(whole.slice(0, MAX_TEXT));
   const from = forwarded ? "A personal email address (forwarded)" : hide(sender.slice(0, 200)).text;
   const hidden = {};
