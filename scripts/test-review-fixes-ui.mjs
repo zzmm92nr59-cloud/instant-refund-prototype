@@ -143,7 +143,7 @@ async function open(email = A) {
   st = {};
   const { ctx, page, errors } = await open();
   await page.evaluate(() => {
-    localStorage.setItem("relay-radar-v2", JSON.stringify({ "shopify-v-9": { name: "Jess's Watched Trainers", variant: "UK 5", baseline: 9000, created: new Date().toISOString(), store: "Kick Lane", image: "https://cdn.kicklane.example/t.jpg", now: 8000, cur: "GBP", real: true } }));
+    localStorage.setItem("relay-radar-v2", JSON.stringify({ "shopify-v-9": { name: "Jess's Watched Trainers", product: "Retro High Trainers", variant: "UK 5", baseline: 9000, created: new Date().toISOString(), store: "Kick Lane", image: "https://cdn.kicklane.example/t.jpg", now: 8000, cur: "GBP", real: true } }));
     localStorage.setItem("relay-discover-taps-v1", JSON.stringify([{ sku: "shopify-v-9", kind: "trainers" }]));
     localStorage.setItem("relay-discover-notfor-v1", JSON.stringify([{ key: "kick lane|socks" }]));
     localStorage.setItem("relay-discover-seen-v1", JSON.stringify({ "kick lane|cap": { n: 2, day: "2026-11-20" } }));
